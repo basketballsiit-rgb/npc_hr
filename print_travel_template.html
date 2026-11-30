@@ -1369,7 +1369,7 @@
           if (govCarCost > 0) {
             const govRouteText = govRoutes.map(gr => [gr.from, gr.to].filter(Boolean).join(' – ')).filter(Boolean).join(', ');
             const govRouteSuffix = govRouteText ? ` เส้นทาง ${govRouteText}` : '';
-            otherCalcText = `สำรองค่าน้ำมันเชื้อเพลิงรถราชการ${govRouteSuffix} (&nbsp;${parseFloat(govCarCost).toLocaleString()}&nbsp;บาท)` + (otherDetailFormatted ? ` + ${otherDetailFormatted}` : '');
+            otherCalcText = `น้ำมันเชื้อเพลิงรถราชการ${govRouteSuffix} (&nbsp;${parseFloat(govCarCost).toLocaleString()}&nbsp;บาท)` + (otherDetailFormatted ? ` + ${otherDetailFormatted}` : '');
           } else {
             otherCalcText = otherDetailFormatted;
           }
