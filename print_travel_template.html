@@ -1165,8 +1165,10 @@
           setFieldVal(`est-pos-${i}`, posVal, '..........................................................................');
         }
 
-        // Render 5 routes paths (with personal car plate/owner or college car label)
-        const routes = details.routes || [];
+        // Render 5 routes paths (exclude gov_car — college vehicle fuel loans belong in Item 4: อื่นๆ)
+        const allRoutes = details.routes || [];
+        const govRoutes = allRoutes.filter(r => r && r.vehicle === 'gov_car');
+        const routes = allRoutes.filter(r => r && r.vehicle !== 'gov_car');
         for (let i = 1; i <= 5; i++) {
           const r = routes[i - 1];
           const fromVal = r ? r.from : '';
@@ -1365,7 +1367,9 @@
 
           let otherCalcText = '';
           if (govCarCost > 0) {
-            otherCalcText = `ค่าน้ำมันเชื้อเพลิงรถราชการ (&nbsp;${parseFloat(govCarCost).toLocaleString()}&nbsp;บาท)` + (otherDetailFormatted ? ` + ${otherDetailFormatted}` : '');
+            const govRouteText = govRoutes.map(gr => [gr.from, gr.to].filter(Boolean).join(' – ')).filter(Boolean).join(', ');
+            const govRouteSuffix = govRouteText ? ` เส้นทาง ${govRouteText}` : '';
+            otherCalcText = `สำรองค่าน้ำมันเชื้อเพลิงรถราชการ${govRouteSuffix} (&nbsp;${parseFloat(govCarCost).toLocaleString()}&nbsp;บาท)` + (otherDetailFormatted ? ` + ${otherDetailFormatted}` : '');
           } else {
             otherCalcText = otherDetailFormatted;
           }
