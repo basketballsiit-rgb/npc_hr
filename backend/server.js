@@ -3322,6 +3322,9 @@ async function syncTravelLoanToSmartFlow(travelId) {
                           parseFloat(details.loan?.other || details.otherCost || 0)) || parseFloat(details.loan?.loanAmount || travel.budget || 0),
         thaiBahtText: details.loan?.thaiBathText || ''
       },
+      isMultiGroupTravel: Boolean(details.isMultiGroupTravel),
+      travelGroups: Array.isArray(details.travelGroups) ? details.travelGroups : [],
+      memberAllocations: Array.isArray(details.memberAllocations) ? details.memberAllocations : [],
       approvalInfo: {
         approvedAt: new Date().toISOString(),
         directorName: 'นายกเชษฐ์ กิ่งชนะ',
@@ -3367,11 +3370,17 @@ async function syncTravelClearanceToSmartFlow(clearanceId) {
     const borrowed = parseFloat(cl.totalBorrowed) || 0;
     const refund = Math.max(0, borrowed - spent);
 
+    let clDetails = {};
+    if (cl.details) {
+      try { clDetails = typeof cl.details === 'string' ? JSON.parse(cl.details) : cl.details; } catch (_) {}
+    }
+
     const payload = {
       travelId: cl.travelId,
       clearanceId: cl.clearanceId,
       actualExpense: spent,
       refundAmount: refund,
+      memberClearances: Array.isArray(clDetails.travelers) ? clDetails.travelers : [],
       clearedAt: new Date().toISOString()
     };
 

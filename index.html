@@ -1698,6 +1698,57 @@
                   </div>
                 </div>
 
+                <!-- Multi-Group / Heterogeneous Travel Mode -->
+                <div id="travel-multi-group-wrapper" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:14px 16px; margin-bottom:20px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                    <div>
+                      <label style="display:inline-flex; align-items:center; gap:8px; font-size:0.92rem; font-weight:700; color:#0f172a; cursor:pointer; margin:0;">
+                        <input type="checkbox" id="travel-multi-group-toggle" onchange="toggleMultiGroupMode()" style="width:17px; height:17px; accent-color:#4f46e5; cursor:pointer;">
+                        🔀 แยกกลุ่มการเดินทาง (กรณีไปไม่พร้อมกัน / จำนวนวันไม่เท่ากัน / ใช้รถต่างกันในคณะ)
+                      </label>
+                      <div style="font-size:0.78rem; color:#64748b; margin-top:2px; padding-left:25px;">
+                        เปิดใช้งานเมื่อคณะเดินทางแบ่งเป็นหลายกลุ่ม (เช่น กลุ่ม 1 รถวิทยาลัย 3 วัน, กลุ่ม 2 รถส่วนตัว 2 วัน) และสามารถปรับแก้รายบุคคลได้
+                      </div>
+                    </div>
+                    <div id="travel-multi-group-actions" style="display:none; gap:8px; flex-wrap:wrap;">
+                      <button type="button" class="btn btn-outline btn-xs" onclick="toggleMemberOverridesPanel()" style="border-color:#6366f1; color:#4f46e5; background:#fff; padding:5px 10px; font-size:0.8rem; font-weight:600;">👤 ปรับแก้รายบุคคล</button>
+                      <button type="button" class="btn btn-primary btn-xs" onclick="addTravelGroupCard()" style="padding:5px 12px; font-size:0.8rem; font-weight:600;">➕ เพิ่มกลุ่มย่อย</button>
+                    </div>
+                  </div>
+
+                  <div id="travel-multi-group-panel" style="display:none; margin-top:14px;">
+                    <div id="travel-groups-list" style="display:flex; flex-direction:column; gap:12px;">
+                      <!-- group cards injected by JS -->
+                    </div>
+                    <div id="travel-groups-validation-warn" style="display:none; margin-top:10px; padding:8px 12px; background:#fef2f2; border:1px solid #fecaca; color:#b91c1c; border-radius:6px; font-size:0.8rem; font-weight:600;"></div>
+
+                    <!-- Per-person Override Table -->
+                    <div id="travel-member-overrides-panel" style="display:none; margin-top:14px; background:#fff; border:1px solid #c7d2fe; border-radius:8px; padding:12px;">
+                      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                        <span style="font-size:0.85rem; font-weight:700; color:#3730a3;">👤 ปรับแก้กำหนดการเดินทางรายบุคคล (Override จากกลุ่ม)</span>
+                        <button type="button" class="btn btn-outline btn-xs" onclick="resetAllMemberOverrides()" style="font-size:0.75rem; padding:3px 8px;">↺ รีเซ็ตทุกคนตามกลุ่ม</button>
+                      </div>
+                      <div style="overflow-x:auto;">
+                        <table style="width:100%; border-collapse:collapse; font-size:0.8rem;">
+                          <thead>
+                            <tr style="background:#eef2ff; color:#3730a3; text-align:left;">
+                              <th style="padding:6px 8px;">ชื่อ-สกุล</th>
+                              <th style="padding:6px 8px;">กลุ่ม</th>
+                              <th style="padding:6px 8px;">วันไป</th>
+                              <th style="padding:6px 8px;">วันกลับ</th>
+                              <th style="padding:6px 8px; text-align:center;">วัน</th>
+                              <th style="padding:6px 8px; text-align:center;">คืน</th>
+                              <th style="padding:6px 8px;">ยานพาหนะ</th>
+                              <th style="padding:6px 8px; text-align:center;">รีเซ็ต</th>
+                            </tr>
+                          </thead>
+                          <tbody id="travel-member-overrides-tbody"></tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
                 <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px; margin-bottom:20px; flex-wrap:wrap;">
                   <div class="form-group" style="margin-bottom:0;">
                     <label class="form-label">ขอส่งมอบหมายงานในหน้าที่ความรับผิดชอบให้แก่ (ถ้ามี)</label>
@@ -1894,25 +1945,36 @@
                     </div>
                   </div>
 
-                  <!-- Per-day controls -->
-                  <div style="padding:10px 16px 0; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
-                    <span style="font-size:0.8rem; font-weight:600; color:#475569;">📅 กำหนดสัดส่วนเบี้ยเลี้ยงรายวัน</span>
-                    <button type="button" class="btn btn-primary btn-sm" onclick="addAllowanceDay('1', '')" style="margin-left:auto;">
-                      ➕ เพิ่มวัน
-                    </button>
+                  <!-- Per-day rows (Single Group Mode) -->
+                  <div id="single-group-allowance-days-wrap">
+                    <div style="padding:10px 16px 0; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+                      <span style="font-size:0.8rem; font-weight:600; color:#475569;">📅 กำหนดสัดส่วนเบี้ยเลี้ยงรายวัน</span>
+                      <button type="button" class="btn btn-primary btn-sm" onclick="addAllowanceDay('1', '')" style="margin-left:auto;">
+                        ➕ เพิ่มวัน
+                      </button>
+                    </div>
+
+                    <div style="padding:10px 16px;">
+                      <div style="display:grid; grid-template-columns:145px 1fr 110px 105px 32px; gap:8px; align-items:center; font-size:0.73rem; font-weight:700; color:#64748b; margin-bottom:4px; padding:0 4px;">
+                        <span>วันที่</span>
+                        <span>สัดส่วนเบี้ยเลี้ยง</span>
+                        <span style="text-align:center;">อัตรา/คน</span>
+                        <span style="text-align:right;">ยอดรวมวัน (บาท)</span>
+                        <span></span>
+                      </div>
+                      <div id="allowance-days-container" style="display:flex; flex-direction:column; gap:6px;">
+                        <!-- rows injected by JS -->
+                      </div>
+                    </div>
                   </div>
 
-                  <!-- Per-day rows -->
-                  <div style="padding:10px 16px;">
-                    <div style="display:grid; grid-template-columns:145px 1fr 110px 105px 32px; gap:8px; align-items:center; font-size:0.73rem; font-weight:700; color:#64748b; margin-bottom:4px; padding:0 4px;">
-                      <span>วันที่</span>
-                      <span>สัดส่วนเบี้ยเลี้ยง</span>
-                      <span style="text-align:center;">อัตรา/คน</span>
-                      <span style="text-align:right;">ยอดรวมวัน (บาท)</span>
-                      <span></span>
+                  <!-- Multi-group per-group allowance breakdown (Multi-Group Mode) -->
+                  <div id="multi-group-allowance-panel" style="display:none; padding:12px 16px;">
+                    <div style="font-size:0.82rem; font-weight:700; color:#3730a3; margin-bottom:8px;">
+                      🔀 คำนวณเบี้ยเลี้ยงแยกตามกลุ่มย่อย / วันเดินทางจริงของแต่ละกลุ่ม
                     </div>
-                    <div id="allowance-days-container" style="display:flex; flex-direction:column; gap:6px;">
-                      <!-- rows injected by JS -->
+                    <div id="multi-group-allowance-container" style="display:flex; flex-direction:column; gap:12px;">
+                      <!-- group allowance cards injected by JS -->
                     </div>
                   </div>
 
@@ -2780,7 +2842,7 @@
   </div>
 
   <!-- Load Custom JS logic -->
-  <script src="app.js?v=82.0"></script>
+  <script src="app.js?v=83.0"></script>
 
   <script>
     window.startKeycloakLogin = function(e) {
