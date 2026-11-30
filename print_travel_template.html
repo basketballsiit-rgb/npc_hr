@@ -119,7 +119,7 @@
     /* Print settings */
     @media print {
       #page-memo {
-        padding: 15mm 18mm 12mm 22mm !important;
+        padding: 13mm 16mm 10mm 20mm !important;
       }
       #page-loan {
         padding: 12mm 15mm 10mm 20mm !important;
@@ -134,8 +134,8 @@
       #page-memo table,
       #page-memo td,
       #page-memo th {
-        font-size: 14.8pt !important;
-        line-height: 1.13 !important;
+        font-size: 14.5pt !important;
+        line-height: 1.12 !important;
       }
       #page-memo .memo-title-centered {
         font-size: 18pt !important;
@@ -144,8 +144,11 @@
       #page-memo #memo-approvals-section div,
       #page-memo #memo-approvals-section td,
       #page-memo #memo-approvals-section span {
-        font-size: 13.5pt !important;
-        line-height: 1.12 !important;
+        font-size: 13.2pt !important;
+        line-height: 1.10 !important;
+      }
+      #page-memo #memo-approvals-section table {
+        margin-top: 5px !important;
       }
       #page-memo hr {
         margin: 2px 0 !important;
@@ -369,28 +372,34 @@
             </div>
 
             <!-- Row 5: Request car & Gov car -->
-            <div style="display: flex; align-items: center; margin-top: 4px;">
-              <div style="min-width: 260px; flex-shrink: 0; white-space: nowrap;">
+            <div style="display: flex; align-items: flex-start; margin-top: 3px;">
+              <div style="width: 215px; flex-shrink: 0; white-space: nowrap;">
                 <span class="print-checkbox" id="chk-use-car"></span> ขออนุญาตใช้รถยนต์
               </div>
-              <div style="display: flex; align-items: center; flex-grow: 1; white-space: nowrap;">
-                <span class="print-checkbox" id="chk-car-gov"></span> ราชการ หมายเลขทะเบียน <span id="memo-plate-gov" class="underline-dotted" style="min-width: 250px; display: inline-block; text-align: center;">............................................................</span>
+              <div style="display: flex; align-items: flex-start; flex: 1 1 0; min-width: 0;">
+                <span class="print-checkbox" id="chk-car-gov" style="margin-top: 3px;"></span>
+                <div style="flex: 1 1 0; min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.15;">
+                  ราชการ หมายเลขทะเบียน <span id="memo-plate-gov" class="underline-dotted" style="display: inline; text-align: left;">...................................................</span>
+                </div>
               </div>
             </div>
 
             <!-- Row 5b: Gov car driver (shown when driver is specified) -->
-            <div id="memo-driver-row" style="display: none; align-items: center; margin-top: 2px;">
-              <div style="min-width: 260px; flex-shrink: 0;"></div>
-              <div style="display: flex; align-items: center; flex-grow: 1; white-space: nowrap;">
-                พนักงานขับรถยนต์ <span id="memo-driver" class="underline-dotted" style="min-width: 250px; display: inline-block; text-align: center;">............................................................</span>
+            <div id="memo-driver-row" style="display: none; align-items: flex-start; margin-top: 2px;">
+              <div style="width: 215px; flex-shrink: 0;"></div>
+              <div style="flex: 1 1 0; min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.15;">
+                พนักงานขับรถยนต์ <span id="memo-driver" class="underline-dotted" style="display: inline; text-align: left;">...................................................</span>
               </div>
             </div>
 
             <!-- Row 6: Personal car -->
-            <div style="display: flex; align-items: center; margin-top: 4px;">
-              <div style="min-width: 260px; flex-shrink: 0;"></div>
-              <div style="display: flex; align-items: center; flex-grow: 1; white-space: nowrap;">
-                <span class="print-checkbox" id="chk-car-personal"></span> ส่วนตัว หมายเลขทะเบียน <span id="memo-plate-personal" class="underline-dotted" style="min-width: 250px; display: inline-block; text-align: center;">............................................................</span>
+            <div style="display: flex; align-items: flex-start; margin-top: 3px;">
+              <div style="width: 215px; flex-shrink: 0;"></div>
+              <div style="display: flex; align-items: flex-start; flex: 1 1 0; min-width: 0;">
+                <span class="print-checkbox" id="chk-car-personal" style="margin-top: 3px;"></span>
+                <div style="flex: 1 1 0; min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.15;">
+                  ส่วนตัว หมายเลขทะเบียน <span id="memo-plate-personal" class="underline-dotted" style="display: inline; text-align: left;">...................................................</span>
+                </div>
               </div>
             </div>
 
@@ -932,11 +941,12 @@
         };
         const travelersNames = [];
         const extractedDrivers = [];
-        const explicitDriver = (details.vehicleDriver || '').trim();
+        const normName = (n) => String(n || '').replace(/\s+/g, ' ').trim();
+        const explicitDriver = normName(details.vehicleDriver);
         if (explicitDriver) extractedDrivers.push(explicitDriver);
         if (details.travelers && details.travelers.length > 0) {
           details.travelers.forEach(tr => {
-            const trName = (tr.name || '').trim();
+            const trName = normName(tr.name);
             const isDriverRow = tr.category === 'driver' || (tr.position && (tr.position.includes('ขับรถ') || tr.position.includes('พขร')));
             if (isDriverRow) {
               if (trName && !extractedDrivers.includes(trName)) extractedDrivers.push(trName);
