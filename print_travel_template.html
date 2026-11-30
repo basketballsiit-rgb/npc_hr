@@ -956,11 +956,55 @@
             }
           });
         }
-        const hasTravelers = travelersNames.length > 0;
-        document.getElementById('memo-travelers-wrapper').style.display = hasTravelers ? 'inline' : 'none';
-        if (hasTravelers) {
-          const displayNames = travelersNames.join(', ');
-          setFieldVal('memo-accompanied-list', displayNames);
+        const inferCatLocal = (pos = '', cat = '') => {
+          if (cat && CAT_SHORT_LABELS[cat]) return cat;
+          const p = String(pos || '').trim();
+          if (p.includes('ผู้อำนวยการ') || p.includes('ผู้บริหาร') || p.includes('ผอ.')) return 'executive';
+          if (p.includes('นักเรียน') || p.includes('นักศึกษา') || p.includes('นศ.') || p.includes('นร.') || p.includes('ปวช') || p.includes('ปวส')) return 'student';
+          if (p.includes('ขับรถ') || p.includes('พขร')) return 'driver';
+          if (p.includes('ครู') || p.includes('อาจารย์') || p.includes('ผู้สอน')) return 'teacher';
+          if (p.includes('เจ้าหน้าที่') || p.includes('ธุรการ') || p.includes('นักวิชาการ') || p.includes('นักจัดการ') || p.includes('ลูกจ้าง') || p.includes('จ้างเหมา')) return 'staff';
+          return 'teacher';
+        };
+
+        const travelersWrapperEl = document.getElementById('memo-travelers-wrapper');
+        const hasTravelers = travelersNames.length > 0 || extractedDrivers.length > 0;
+        if (travelersNames.length > 3) {
+          const catCounts = { executive: 0, teacher: 0, student: 0, staff: 0, driver: 0 };
+          const seenPeople = new Set();
+          const addPersonCat = (name, cat) => {
+            const nm = normName(name);
+            if (!nm || seenPeople.has(nm)) return;
+            seenPeople.add(nm);
+            catCounts[cat] = (catCounts[cat] || 0) + 1;
+          };
+
+          addPersonCat(t.fullName, inferCatLocal(reqPos, details.requesterCategory));
+          if (Array.isArray(details.travelers)) {
+            details.travelers.forEach(tr => {
+              addPersonCat(tr.name, inferCatLocal(tr.position, tr.category));
+            });
+          }
+          extractedDrivers.forEach(drvName => {
+            addPersonCat(drvName, 'driver');
+          });
+
+          const countParts = [];
+          if (catCounts.executive > 0) countParts.push(`ผู้บริหาร ${catCounts.executive} คน`);
+          if (catCounts.teacher > 0) countParts.push(`ครู ${catCounts.teacher} คน`);
+          if (catCounts.student > 0) countParts.push(`นักเรียน/นักศึกษา ${catCounts.student} คน`);
+          if (catCounts.staff > 0) countParts.push(`เจ้าหน้าที่ ${catCounts.staff} คน`);
+          if (catCounts.driver > 0) countParts.push(`พขร. ${catCounts.driver} คน`);
+          const totalCountAll = seenPeople.size;
+
+          travelersWrapperEl.style.display = 'inline';
+          travelersWrapperEl.innerHTML = `พร้อมคณะ (${countParts.join(' ')} รวมทั้งสิ้น ${totalCountAll} คน)`;
+        } else {
+          travelersWrapperEl.style.display = travelersNames.length > 0 ? 'inline' : 'none';
+          if (travelersNames.length > 0) {
+            const displayNames = travelersNames.join(', ');
+            setFieldVal('memo-accompanied-list', displayNames);
+          }
         }
         
         // Document details
