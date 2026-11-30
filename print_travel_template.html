@@ -1438,14 +1438,19 @@
 
           // Build dynamic labels matching Page 2 estimations
           
-          // Allowance Label
+          // Allowance Label (supports multi-position breakdown)
           let allowanceText = '';
           const allowanceDays = details.allowance ? details.allowance.days : 0;
           const allowanceRateVal = details.allowance ? details.allowance.rate : 0;
-          if (details.allowanceDaysList && details.allowanceDaysList.length > 0) {
+          if (allowBreakdown.length > 0) {
+            allowanceText = '(' + allowBreakdown.map(b => {
+              const lbl = CAT_SHORT_LABELS[b.category] || b.label || '';
+              return `${lbl} ${b.people} คน: ${b.daySummary || `${fmtShortNum(b.fullRate)} บ.`}`;
+            }).join(' + ') + ')';
+          } else if (details.allowanceDaysList && details.allowanceDaysList.length > 0 && details.allowanceDaysList.some(item => parseFloat(item.rate) > 0)) {
             const rateGroups = {};
             details.allowanceDaysList.forEach(item => {
-              const r = item.rate;
+              const r = parseFloat(item.rate) || allowanceRateVal || 0;
               rateGroups[r] = (rateGroups[r] || 0) + 1;
             });
             const groupTexts = Object.keys(rateGroups).map(rate => {
@@ -1454,13 +1459,13 @@
             });
             allowanceText = groupTexts.join(' + ');
           } else {
-            let fallbackRate = allowanceRateVal || (allowanceDays ? Math.round(displayLoanAllowance / (allowanceDays * peopleCount)) : 0);
+            let fallbackRate = allowanceRateVal || (allowanceDays && peopleCount ? Math.round(displayLoanAllowance / (allowanceDays * peopleCount)) : 0);
             let inferredPeople = peopleCount;
             let inferredDays = allowanceDays || 1;
             
             // Smart inference for older records with empty travelers array
-            if (displayLoanAllowance > 0) {
-              const possibleRates = [240, 160, 80];
+            if (displayLoanAllowance > 0 && !fallbackRate) {
+              const possibleRates = [270, 240, 160, 150, 80];
               for (let r of possibleRates) {
                 if (displayLoanAllowance % r === 0) {
                   const peopleDaysProduct = displayLoanAllowance / r;
@@ -1484,11 +1489,20 @@
           }
           const allowanceLabel = `ค่าเบี้ยเลี้ยง ${allowanceText}`;
 
-          // Rent/Lodging Label
-          const rentDays = details.rent ? details.rent.days : 0;
-          const rentRateVal = details.rent ? details.rent.rate : 0;
-          const rentRate = rentRateVal || (rentDays ? Math.round(displayLoanRent / (rentDays * peopleCount)) : 0);
-          const rentLabel = `ค่าเช่าที่พัก (${peopleCount} คน x ${rentRate} บาท/วัน x ${rentDays} วัน)`;
+          // Rent/Lodging Label (supports multi-position breakdown)
+          let rentLabel = '';
+          if (rentBreakdown.length > 0) {
+            const rentParts = rentBreakdown.map(b => {
+              const lbl = CAT_SHORT_LABELS[b.category] || b.label || '';
+              return `${lbl} ${b.people} คน x ${fmtShortNum(b.rate)} บ. x ${b.nights} คืน`;
+            });
+            rentLabel = `ค่าเช่าที่พัก (${rentParts.join(' + ')})`;
+          } else {
+            const rentDays = details.rent ? details.rent.days : 0;
+            const rentRateVal = details.rent ? details.rent.rate : 0;
+            const rentRate = rentRateVal || (rentDays ? Math.round(displayLoanRent / (rentDays * peopleCount)) : 0);
+            rentLabel = `ค่าเช่าที่พัก (${peopleCount} คน x ${rentRate} บาท/คืน x ${rentDays} คืน)`;
+          }
 
           // Vehicle/Fuel Label
           let routesText = '';
