@@ -982,7 +982,7 @@
 
         const travelersWrapperEl = document.getElementById('memo-travelers-wrapper');
         const hasTravelers = travelersNames.length > 0 || extractedDrivers.length > 0;
-        if (travelersNames.length > 3) {
+        if (hasTravelers) {
           const catCounts = { executive: 0, teacher: 0, student: 0, staff: 0, driver: 0 };
           const seenPeople = new Set();
           const addPersonCat = (name, cat) => {
