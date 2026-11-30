@@ -333,7 +333,6 @@
       <p class="doc-line" style="text-indent: 2.5cm; font-size: 16pt; margin: 0 0 4px 0;  text-align: left;">ด้วยข้าพเจ้า <span id="memo-requester" class="underline-dotted">.............................................</span> ตำแหน่ง <span id="memo-requester-pos" class="underline-dotted">.............................................</span> สังกัด <span id="memo-requester-dept" class="underline-dotted">.............................................</span> <span id="memo-travelers-wrapper">พร้อมด้วย <span id="memo-accompanied-list" class="underline-dotted">..........................................................................................</span></span></p>
 
       <p class="doc-line" style="text-indent: 0; font-size: 16pt; margin: 0 0 4px 0;  text-align: left;">มีความประสงค์เดินทางไปราชการเพื่อ <span id="memo-purpose" class="underline-dotted">...........................................................................................</span> <span id="memo-ref-wrapper">ตามหนังสือราชการที่ <span id="memo-ref-doc" class="underline-dotted">.............................................</span> ลงวันที่ <span id="memo-ref-date" class="underline-dotted">.............................................</span></span> ณ <span id="memo-destination" class="underline-dotted">...........................................................................................</span> ตั้งแต่วันที่ <span id="memo-start-date" class="underline-dotted">........................</span> ถึงวันที่ <span id="memo-end-date" class="underline-dotted">........................</span> รวม <span id="memo-total-days" class="underline-dotted">....</span> วัน <span id="memo-delegate-wrapper">ในการเดินทางไปราชการครั้งนี้ ขอมอบหมายงานในหน้าที่ความรับผิดชอบให้แก่ <span id="memo-delegate-name" class="underline-dotted">.............................................</span> ตำแหน่ง <span id="memo-delegate-pos" class="underline-dotted">.............................................</span></span></p>
-      <div id="memo-multi-group-summary" style="display:none; font-size:13.5pt; line-height:1.15; margin: 2px 0 4px 0; padding-left: 1.2cm;"></div>
 
       <!-- Checkbox and vehicle details -->
       <div style="margin-top: 6px; padding-left: 0; font-size: 16pt; line-height: 1.2;">
@@ -1111,28 +1110,6 @@
         setCheckbox('chk-dir-approve', t.status === 'อนุมัติ');
         setCheckbox('chk-dir-disapprove', t.status === 'ไม่อนุมัติ');
 
-        // Multi-group travel summary on Page 1 Memo
-        const mgSummaryEl = document.getElementById('memo-multi-group-summary');
-        if (mgSummaryEl) {
-          if (details.isMultiGroupTravel && Array.isArray(details.travelGroups) && details.travelGroups.length > 0) {
-            const vModeText = (g) => g.vehicleMode === 'gov'
-              ? ('รถราชการ' + (g.govPlate ? ' ' + g.govPlate : ''))
-              : (g.vehicleMode === 'personal'
-                ? ('รถส่วนตัว' + (g.personalCarPlate ? ' ' + g.personalCarPlate : ''))
-                : 'รถโดยสาร/เครื่องบิน');
-            const summaryLines = details.travelGroups.map(g => {
-              const sTxt = g.startDate ? formatDateThai(g.startDate) : '-';
-              const eTxt = g.endDate ? formatDateThai(g.endDate) : '-';
-              const memTxt = Array.isArray(g.members) && g.members.length > 0 ? g.members.join(', ') : '-';
-              return `• ${g.groupName || 'กลุ่ม'}: ${sTxt} – ${eTxt} (${g.totalDays || 1} วัน, ${vModeText(g)}) — ${memTxt}`;
-            });
-            mgSummaryEl.innerHTML = summaryLines.join('<br>');
-            mgSummaryEl.style.display = 'block';
-          } else {
-            mgSummaryEl.style.display = 'none';
-          }
-        }
-
         // Document subject title
         document.getElementById('memo-subject-title').textContent = t.subject || 'ขออนุญาตเดินทางไปราชการ';
 
@@ -1261,8 +1238,7 @@
             allowanceHtml = `อัตราเบี้ยเลี้ยง (${lbl} ${b.people} คน : ${b.daySummary || `${fmtShortNum(b.fullRate)} บ.`})`;
           } else {
             allowanceHtml = allowBreakdown.map(b => {
-              const shortCat = CAT_SHORT_LABELS[b.category] || b.label || '';
-              const lbl = b.groupName ? `${b.groupName} • ${shortCat}` : shortCat;
+              const lbl = CAT_SHORT_LABELS[b.category] || b.label || '';
               return `<div>• ${lbl} (${b.people} คน): ${b.daySummary || `${fmtShortNum(b.fullRate)} บ.`} = ${fmtShortNum(b.total)} บ.</div>`;
             }).join('');
           }
@@ -1331,8 +1307,7 @@
             rentHtml = `อัตราค่าเช่าที่พัก [${mLbl}] (${lbl} ${b.people} คน x ${fmtShortNum(b.rate)} บาท x ${b.nights} คืน)`;
           } else {
             rentHtml = rentBreakdown.map(b => {
-              const shortCat = CAT_SHORT_LABELS[b.category] || b.label || '';
-              const lbl = b.groupName ? `${b.groupName} • ${shortCat}` : shortCat;
+              const lbl = CAT_SHORT_LABELS[b.category] || b.label || '';
               const mLbl = b.modeLabel || (b.mode === 'actual' ? 'จ่ายตามจริง' : 'เหมาจ่าย');
               return `<div>• ${lbl} [${mLbl}]: ${b.people} คน x ${fmtShortNum(b.rate)} บ. x ${b.nights} คืน = ${fmtShortNum(b.total)} บ.</div>`;
             }).join('');

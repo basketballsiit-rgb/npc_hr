@@ -4476,9 +4476,6 @@ function updateTravelersCount() {
   const peopRent = document.getElementById('travel-people-rent');
   if (peopAllow) peopAllow.value = totalPeople;
   if (peopRent) peopRent.value = totalPeople;
-  if (typeof isMultiGroupTravelEnabled === 'function' && isMultiGroupTravelEnabled()) {
-    renderTravelGroupsUI();
-  }
   syncTravelExpenseGroups();
   if (typeof refreshPersonalCarOwnerDropdowns === 'function') {
     refreshPersonalCarOwnerDropdowns();
@@ -5213,478 +5210,6 @@ window.toggleLoanForm = () => {
 };
 
 // ============================================================
-// MULTI-GROUP & PER-PERSON TRAVEL SCHEDULE ENGINE
-// ============================================================
-let _travelGroupsState = [];
-let _memberOverridesState = {};
-let _travelGroupCounter = 0;
-
-function isMultiGroupTravelEnabled() {
-  return !!document.getElementById('travel-multi-group-toggle')?.checked;
-}
-
-function calcDaysBetweenDates(sDateStr, eDateStr) {
-  if (!sDateStr || !eDateStr) return 1;
-  const s = new Date(sDateStr);
-  const e = new Date(eDateStr);
-  if (isNaN(s.getTime()) || isNaN(e.getTime()) || e < s) return 1;
-  return Math.ceil(Math.abs(e - s) / (1000 * 60 * 60 * 24)) + 1;
-}
-
-function getAllTab1MembersWithRoles() {
-  const list = [];
-  const seen = new Set();
-  const reqName = (document.getElementById('travel-requester-name')?.value || '').trim();
-  const reqCat = document.getElementById('travel-requester-category')?.value || 'teacher';
-  if (reqName) {
-    seen.add(reqName);
-    list.push({ name: reqName, position: (currentUser && currentUser.fullName === reqName ? currentUser.position : '') || getTravelCategoryLabel(reqCat), category: reqCat, isRequester: true, isDriver: false });
-  }
-  document.querySelectorAll('.travel-traveler-row').forEach(row => {
-    const name = (row.querySelector('.traveler-name')?.value || '').trim();
-    const pos = (row.querySelector('.traveler-position')?.value || '').trim();
-    const cat = row.querySelector('.traveler-category')?.value || inferTravelerCategory(pos, '');
-    if (name && !seen.has(name)) {
-      seen.add(name);
-      list.push({ name, position: pos || getTravelCategoryLabel(cat), category: cat, isRequester: false, isDriver: false });
-    }
-  });
-  if (typeof getGovCarDriverInfo === 'function') {
-    const drv = getGovCarDriverInfo();
-    if (drv.includeDriverExpenses && drv.driverName && !seen.has(drv.driverName)) {
-      seen.add(drv.driverName);
-      list.push({ name: drv.driverName, position: 'พนักงานขับรถ', category: 'driver', isRequester: false, isDriver: true });
-    }
-  }
-  return list;
-}
-
-function getEffectiveMemberSchedules() {
-  const members = getAllTab1MembersWithRoles();
-  const multi = isMultiGroupTravelEnabled();
-  const globalStart = document.getElementById('travel-start-date')?.value || '';
-  const globalEnd = document.getElementById('travel-end-date')?.value || '';
-  const globalDays = parseFloat(document.getElementById('travel-total-days')?.value) || calcDaysBetweenDates(globalStart, globalEnd);
-  const globalNights = Math.max(0, globalDays - 1);
-
-  if (!multi || _travelGroupsState.length === 0) {
-    return members.map(m => ({
-      ...m,
-      groupId: 'default',
-      groupName: 'ทั้งคณะ',
-      startDate: globalStart,
-      endDate: globalEnd,
-      days: globalDays,
-      nights: globalNights,
-      vehicleMode: 'default',
-      plate: '',
-      isOverride: false
-    }));
-  }
-
-  return members.map((m, idx) => {
-    let grp = _travelGroupsState.find(g => Array.isArray(g.members) && g.members.includes(m.name));
-    if (!grp) {
-      // If driver belongs to a gov group, auto-link to first gov group
-      if (m.isDriver) {
-        grp = _travelGroupsState.find(g => g.vehicleMode === 'gov') || _travelGroupsState[0];
-      } else {
-        grp = _travelGroupsState[0];
-      }
-    }
-    const ov = _memberOverridesState[m.name];
-    const baseStart = grp.startDate || globalStart;
-    const baseEnd = grp.endDate || globalEnd;
-    const baseDays = parseFloat(grp.totalDays) || calcDaysBetweenDates(baseStart, baseEnd);
-    const baseNights = Number.isFinite(parseFloat(grp.nights)) ? parseFloat(grp.nights) : Math.max(0, baseDays - 1);
-
-    const startDate = (ov && ov.startDate) ? ov.startDate : baseStart;
-    const endDate = (ov && ov.endDate) ? ov.endDate : baseEnd;
-    const days = (ov && Number.isFinite(parseFloat(ov.days))) ? parseFloat(ov.days) : baseDays;
-    const nights = (ov && Number.isFinite(parseFloat(ov.nights))) ? parseFloat(ov.nights) : baseNights;
-    const vehicleMode = (ov && ov.vehicleMode && ov.vehicleMode !== 'group') ? ov.vehicleMode : grp.vehicleMode;
-    const plate = vehicleMode === 'gov' ? (grp.govPlate || '') : (vehicleMode === 'personal' ? (grp.personalCarPlate || '') : '');
-    const isOverride = !!(ov && (ov.startDate || ov.endDate || Number.isFinite(parseFloat(ov.days)) || Number.isFinite(parseFloat(ov.nights)) || (ov.vehicleMode && ov.vehicleMode !== 'group')));
-
-    return {
-      ...m,
-      groupId: grp.groupId,
-      groupName: grp.groupName || 'กลุ่ม',
-      startDate,
-      endDate,
-      days,
-      nights,
-      vehicleMode,
-      plate,
-      isOverride
-    };
-  });
-}
-
-window.toggleMultiGroupMode = () => {
-  const enabled = isMultiGroupTravelEnabled();
-  const panel = document.getElementById('travel-multi-group-panel');
-  const actions = document.getElementById('travel-multi-group-actions');
-  const singleAllowanceWrap = document.getElementById('single-group-allowance-days-wrap');
-  const multiAllowancePanel = document.getElementById('multi-group-allowance-panel');
-
-  if (panel) panel.style.display = enabled ? 'block' : 'none';
-  if (actions) actions.style.display = enabled ? 'flex' : 'none';
-  if (singleAllowanceWrap) singleAllowanceWrap.style.display = enabled ? 'none' : 'block';
-  if (multiAllowancePanel) multiAllowancePanel.style.display = enabled ? 'block' : 'none';
-
-  if (enabled && _travelGroupsState.length === 0) {
-    const startDate = document.getElementById('travel-start-date')?.value || new Date().toISOString().substring(0, 10);
-    const endDate = document.getElementById('travel-end-date')?.value || startDate;
-    const totalDays = calcDaysBetweenDates(startDate, endDate);
-    const vState = getSelectedVehicleTypes();
-    const members = getAllTab1MembersWithRoles().filter(m => !m.isDriver).map(m => m.name);
-    const personalCars = collectTab1PersonalCars();
-    const firstCar = personalCars[0] || { owner: '', plate: '' };
-
-    _travelGroupCounter = 1;
-    _travelGroupsState = [{
-      groupId: 'grp-1',
-      groupName: 'กลุ่มที่ 1',
-      startDate,
-      endDate,
-      totalDays,
-      nights: Math.max(0, totalDays - 1),
-      vehicleMode: vState.useGov ? 'gov' : (vState.usePersonal ? 'personal' : 'public'),
-      govPlate: document.getElementById('travel-gov-vehicle-plate')?.value?.trim() || '',
-      personalCarOwner: firstCar.owner || '',
-      personalCarPlate: firstCar.plate || '',
-      members
-    }];
-  }
-
-  if (enabled) {
-    renderTravelGroupsUI();
-    syncGlobalFromTravelGroups();
-  }
-  syncTravelExpenseGroups(true);
-};
-
-window.addTravelGroupCard = () => {
-  _travelGroupCounter++;
-  const startDate = document.getElementById('travel-start-date')?.value || new Date().toISOString().substring(0, 10);
-  const endDate = document.getElementById('travel-end-date')?.value || startDate;
-  const totalDays = calcDaysBetweenDates(startDate, endDate);
-  _travelGroupsState.push({
-    groupId: 'grp-' + _travelGroupCounter + '-' + Date.now().toString().slice(-4),
-    groupName: 'กลุ่มที่ ' + (_travelGroupsState.length + 1),
-    startDate,
-    endDate,
-    totalDays,
-    nights: Math.max(0, totalDays - 1),
-    vehicleMode: 'personal',
-    govPlate: '',
-    personalCarOwner: '',
-    personalCarPlate: '',
-    members: []
-  });
-  renderTravelGroupsUI();
-  syncGlobalFromTravelGroups();
-  syncTravelExpenseGroups(false);
-};
-
-window.removeTravelGroupCard = (groupId) => {
-  if (_travelGroupsState.length <= 1) {
-    Swal.fire('แจ้งเตือน', 'ต้องมีกลุ่มการเดินทางอย่างน้อย 1 กลุ่ม', 'warning');
-    return;
-  }
-  const removed = _travelGroupsState.find(g => g.groupId === groupId);
-  _travelGroupsState = _travelGroupsState.filter(g => g.groupId !== groupId);
-  if (removed && Array.isArray(removed.members) && removed.members.length > 0) {
-    const first = _travelGroupsState[0];
-    removed.members.forEach(name => {
-      if (!first.members.includes(name)) first.members.push(name);
-    });
-  }
-  renderTravelGroupsUI();
-  syncGlobalFromTravelGroups();
-  syncTravelExpenseGroups(false);
-};
-
-window.onTravelGroupFieldChange = (groupId, field, value) => {
-  const grp = _travelGroupsState.find(g => g.groupId === groupId);
-  if (!grp) return;
-  grp[field] = value;
-  if (field === 'startDate' || field === 'endDate') {
-    if (grp.startDate && grp.endDate && grp.endDate >= grp.startDate) {
-      grp.totalDays = calcDaysBetweenDates(grp.startDate, grp.endDate);
-      grp.nights = Math.max(0, grp.totalDays - 1);
-    }
-    renderTravelGroupsUI();
-  } else if (field === 'totalDays') {
-    grp.totalDays = Math.max(1, parseFloat(value) || 1);
-    grp.nights = Math.max(0, grp.totalDays - 1);
-    renderTravelGroupsUI();
-  } else if (field === 'nights') {
-    grp.nights = Math.max(0, parseFloat(value) || 0);
-  } else if (field === 'vehicleMode') {
-    renderTravelGroupsUI();
-  } else if (field === 'personalCarOwner') {
-    const known = collectTab1PersonalCars().find(c => c.owner === value);
-    if (known && known.plate && !grp.personalCarPlate) {
-      grp.personalCarPlate = known.plate;
-      renderTravelGroupsUI();
-    }
-  }
-  syncGlobalFromTravelGroups();
-  syncTravelExpenseGroups(false);
-  if (document.getElementById('travel-member-overrides-panel')?.style.display !== 'none') {
-    renderMemberOverridesTable();
-  }
-};
-
-window.onTravelGroupMemberToggle = (groupId, memberName, checked) => {
-  _travelGroupsState.forEach(g => {
-    g.members = (g.members || []).filter(n => n !== memberName);
-  });
-  if (checked) {
-    const grp = _travelGroupsState.find(g => g.groupId === groupId);
-    if (grp) {
-      grp.members = grp.members || [];
-      grp.members.push(memberName);
-    }
-  }
-  renderTravelGroupsUI();
-  syncGlobalFromTravelGroups();
-  syncTravelExpenseGroups(false);
-  if (document.getElementById('travel-member-overrides-panel')?.style.display !== 'none') {
-    renderMemberOverridesTable();
-  }
-};
-
-function renderTravelGroupsUI() {
-  const container = document.getElementById('travel-groups-list');
-  if (!container) return;
-  const allMembers = getAllTab1MembersWithRoles().filter(m => !m.isDriver);
-  const assignedSet = new Set();
-  _travelGroupsState.forEach(g => (g.members || []).forEach(n => assignedSet.add(n)));
-
-  container.innerHTML = '';
-  _travelGroupsState.forEach((grp, idx) => {
-    const card = document.createElement('div');
-    card.className = 'travel-group-card';
-    card.dataset.groupId = grp.groupId;
-    card.style.cssText = 'background:#fff; border:1px solid #cbd5e1; border-left:4px solid #4f46e5; border-radius:8px; padding:12px 14px;';
-
-    const memberCheckboxesHtml = allMembers.map(m => {
-      const isChecked = (grp.members || []).includes(m.name);
-      const otherGrp = !isChecked ? _travelGroupsState.find(og => og.groupId !== grp.groupId && (og.members || []).includes(m.name)) : null;
-      const badge = otherGrp ? ` <span style="font-size:0.7rem; color:#64748b;">(${escapeHtml(otherGrp.groupName)})</span>` : '';
-      return `<label style="display:inline-flex; align-items:center; gap:5px; font-size:0.8rem; background:${isChecked ? '#eef2ff' : '#f8fafc'}; border:1px solid ${isChecked ? '#818cf8' : '#e2e8f0'}; padding:4px 8px; border-radius:6px; cursor:pointer; margin:0;">
-        <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="onTravelGroupMemberToggle('${escapeHtml(grp.groupId)}', '${escapeHtml(m.name).replace(/'/g, "\\'")}', this.checked)">
-        <span>${escapeHtml(m.name)}</span>${badge}
-      </label>`;
-    }).join('');
-
-    const ownerOptions = allMembers.map(m => `<option value="${escapeHtml(m.name)}" ${grp.personalCarOwner === m.name ? 'selected' : ''}>${escapeHtml(m.name)}</option>`).join('');
-
-    const vehicleExtraHtml = grp.vehicleMode === 'gov'
-      ? `<div class="form-group" style="margin:0;">
-           <label class="form-label" style="font-size:0.76rem;">ทะเบียนรถราชการ (กลุ่มนี้)</label>
-           <input type="text" class="form-input form-input-sm" value="${escapeHtml(grp.govPlate || '')}" placeholder="เช่น นข 1234 น่าน" oninput="onTravelGroupFieldChange('${escapeHtml(grp.groupId)}', 'govPlate', this.value)">
-         </div>`
-      : (grp.vehicleMode === 'personal'
-        ? `<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-             <div class="form-group" style="margin:0;">
-               <label class="form-label" style="font-size:0.76rem;">เจ้าของรถส่วนตัว</label>
-               <select class="form-input form-input-sm" onchange="onTravelGroupFieldChange('${escapeHtml(grp.groupId)}', 'personalCarOwner', this.value)">
-                 <option value="">-- เลือกเจ้าของรถ --</option>
-                 ${ownerOptions}
-               </select>
-             </div>
-             <div class="form-group" style="margin:0;">
-               <label class="form-label" style="font-size:0.76rem;">หมายเลขทะเบียน</label>
-               <input type="text" class="form-input form-input-sm" value="${escapeHtml(grp.personalCarPlate || '')}" placeholder="เช่น กข 5678 น่าน" oninput="onTravelGroupFieldChange('${escapeHtml(grp.groupId)}', 'personalCarPlate', this.value)">
-             </div>
-           </div>`
-        : `<div style="font-size:0.78rem; color:#64748b; align-self:end; padding-bottom:6px;">เดินทางด้วยรถโดยสาร/เครื่องบิน (ไป-กลับ)</div>`);
-
-    card.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
-        <div style="display:flex; align-items:center; gap:8px; flex:1 1 220px;">
-          <span style="background:#4f46e5; color:#fff; font-size:0.75rem; font-weight:700; padding:2px 8px; border-radius:999px;">#${idx + 1}</span>
-          <input type="text" class="form-input form-input-sm" value="${escapeHtml(grp.groupName || '')}" style="font-weight:700; max-width:240px;" oninput="onTravelGroupFieldChange('${escapeHtml(grp.groupId)}', 'groupName', this.value)">
-        </div>
-        ${_travelGroupsState.length > 1 ? `<button type="button" class="btn btn-outline btn-xs" onclick="removeTravelGroupCard('${escapeHtml(grp.groupId)}')" style="border-color:#ef4444; color:#ef4444; padding:3px 8px; font-size:0.75rem;">🗑️ ลบกลุ่ม</button>` : ''}
-      </div>
-      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap:10px; margin-bottom:10px;">
-        <div class="form-group" style="margin:0;">
-          <label class="form-label" style="font-size:0.76rem;">วันไป</label>
-          <input type="date" class="form-input form-input-sm" value="${escapeHtml(grp.startDate || '')}" onchange="onTravelGroupFieldChange('${escapeHtml(grp.groupId)}', 'startDate', this.value)">
-        </div>
-        <div class="form-group" style="margin:0;">
-          <label class="form-label" style="font-size:0.76rem;">วันกลับ</label>
-          <input type="date" class="form-input form-input-sm" value="${escapeHtml(grp.endDate || '')}" onchange="onTravelGroupFieldChange('${escapeHtml(grp.groupId)}', 'endDate', this.value)">
-        </div>
-        <div class="form-group" style="margin:0;">
-          <label class="form-label" style="font-size:0.76rem;">จำนวนวัน</label>
-          <input type="number" class="form-input form-input-sm" min="1" value="${grp.totalDays || 1}" onchange="onTravelGroupFieldChange('${escapeHtml(grp.groupId)}', 'totalDays', this.value)">
-        </div>
-        <div class="form-group" style="margin:0;">
-          <label class="form-label" style="font-size:0.76rem;">จำนวนคืน (ที่พัก)</label>
-          <input type="number" class="form-input form-input-sm" min="0" value="${grp.nights ?? 0}" onchange="onTravelGroupFieldChange('${escapeHtml(grp.groupId)}', 'nights', this.value)">
-        </div>
-      </div>
-      <div style="display:grid; grid-template-columns: 200px 1fr; gap:10px; margin-bottom:10px; align-items:end;">
-        <div class="form-group" style="margin:0;">
-          <label class="form-label" style="font-size:0.76rem;">ยานพาหนะของกลุ่ม</label>
-          <select class="form-input form-input-sm" onchange="onTravelGroupFieldChange('${escapeHtml(grp.groupId)}', 'vehicleMode', this.value)">
-            <option value="gov" ${grp.vehicleMode === 'gov' ? 'selected' : ''}>🚌 รถยนต์ราชการ (รถวิทยาลัย)</option>
-            <option value="personal" ${grp.vehicleMode === 'personal' ? 'selected' : ''}>🚗 รถยนต์ส่วนตัว</option>
-            <option value="public" ${grp.vehicleMode === 'public' ? 'selected' : ''}>🚆 รถโดยสาร / เครื่องบิน</option>
-          </select>
-        </div>
-        <div>${vehicleExtraHtml}</div>
-      </div>
-      <div>
-        <div style="font-size:0.76rem; font-weight:700; color:#475569; margin-bottom:6px;">👥 สมาชิกในกลุ่มนี้ (${(grp.members || []).length} คน):</div>
-        <div style="display:flex; flex-wrap:wrap; gap:6px;">${memberCheckboxesHtml || '<span style="font-size:0.78rem; color:#94a3b8;">กรุณาระบุชื่อผู้เดินทางด้านบนก่อน</span>'}</div>
-      </div>
-    `;
-    container.appendChild(card);
-  });
-
-  const unassigned = allMembers.filter(m => !assignedSet.has(m.name));
-  const warnEl = document.getElementById('travel-groups-validation-warn');
-  if (warnEl) {
-    if (unassigned.length > 0) {
-      warnEl.style.display = 'block';
-      warnEl.textContent = `⚠️ ยังมีผู้เดินทางที่ไม่ได้เลือกเข้ากลุ่ม (${unassigned.length} คน): ${unassigned.map(u => u.name).join(', ')} (ระบบจะนับรวมเข้ากลุ่มแรกชั่วคราวจนกว่าจะเลือกกลุ่ม)`;
-    } else {
-      warnEl.style.display = 'none';
-    }
-  }
-}
-
-window.toggleMemberOverridesPanel = () => {
-  const panel = document.getElementById('travel-member-overrides-panel');
-  if (!panel) return;
-  const isHidden = panel.style.display === 'none' || !panel.style.display;
-  panel.style.display = isHidden ? 'block' : 'none';
-  if (isHidden) renderMemberOverridesTable();
-};
-
-window.onMemberOverrideChange = (memberName, field, value) => {
-  if (!_memberOverridesState[memberName]) _memberOverridesState[memberName] = {};
-  const ov = _memberOverridesState[memberName];
-  ov[field] = value;
-  if (field === 'startDate' || field === 'endDate') {
-    const eff = getEffectiveMemberSchedules().find(m => m.name === memberName);
-    const s = ov.startDate || (eff ? eff.startDate : '');
-    const e = ov.endDate || (eff ? eff.endDate : '');
-    if (s && e && e >= s) {
-      ov.days = calcDaysBetweenDates(s, e);
-      ov.nights = Math.max(0, ov.days - 1);
-    }
-    renderMemberOverridesTable();
-  } else if (field === 'days') {
-    ov.days = Math.max(1, parseFloat(value) || 1);
-    ov.nights = Math.max(0, ov.days - 1);
-    renderMemberOverridesTable();
-  } else if (field === 'nights') {
-    ov.nights = Math.max(0, parseFloat(value) || 0);
-  }
-  syncGlobalFromTravelGroups();
-  syncTravelExpenseGroups(false);
-};
-
-window.resetMemberOverride = (memberName) => {
-  delete _memberOverridesState[memberName];
-  renderMemberOverridesTable();
-  syncGlobalFromTravelGroups();
-  syncTravelExpenseGroups(false);
-};
-
-window.resetAllMemberOverrides = () => {
-  _memberOverridesState = {};
-  renderMemberOverridesTable();
-  syncGlobalFromTravelGroups();
-  syncTravelExpenseGroups(false);
-};
-
-function renderMemberOverridesTable() {
-  const tbody = document.getElementById('travel-member-overrides-tbody');
-  if (!tbody) return;
-  const schedules = getEffectiveMemberSchedules();
-  tbody.innerHTML = '';
-  schedules.forEach(s => {
-    const ov = _memberOverridesState[s.name] || {};
-    const vMode = ov.vehicleMode || 'group';
-    const escName = escapeHtml(s.name).replace(/'/g, "\\'");
-    const tr = document.createElement('tr');
-    tr.style.borderTop = '1px solid #e2e8f0';
-    tr.innerHTML = `
-      <td style="padding:6px 8px; font-weight:600;">${escapeHtml(s.name)} ${s.isOverride ? '<span style="font-size:0.7rem; background:#fef3c7; color:#b45309; padding:1px 5px; border-radius:4px;">แก้ไขเฉพาะคน</span>' : ''}</td>
-      <td style="padding:6px 8px; color:#475569;">${escapeHtml(s.groupName)}</td>
-      <td style="padding:4px 6px;"><input type="date" class="form-input form-input-sm" value="${escapeHtml(s.startDate || '')}" style="padding:3px 5px; font-size:0.76rem;" onchange="onMemberOverrideChange('${escName}', 'startDate', this.value)"></td>
-      <td style="padding:4px 6px;"><input type="date" class="form-input form-input-sm" value="${escapeHtml(s.endDate || '')}" style="padding:3px 5px; font-size:0.76rem;" onchange="onMemberOverrideChange('${escName}', 'endDate', this.value)"></td>
-      <td style="padding:4px 6px; text-align:center;"><input type="number" min="1" class="form-input form-input-sm" value="${s.days}" style="width:55px; text-align:center; padding:3px; font-size:0.76rem;" onchange="onMemberOverrideChange('${escName}', 'days', this.value)"></td>
-      <td style="padding:4px 6px; text-align:center;"><input type="number" min="0" class="form-input form-input-sm" value="${s.nights}" style="width:55px; text-align:center; padding:3px; font-size:0.76rem;" onchange="onMemberOverrideChange('${escName}', 'nights', this.value)"></td>
-      <td style="padding:4px 6px;">
-        <select class="form-input form-input-sm" style="padding:3px 5px; font-size:0.76rem;" onchange="onMemberOverrideChange('${escName}', 'vehicleMode', this.value)">
-          <option value="group" ${vMode === 'group' ? 'selected' : ''}>ตามกลุ่ม</option>
-          <option value="gov" ${vMode === 'gov' ? 'selected' : ''}>รถวิทยาลัย</option>
-          <option value="personal" ${vMode === 'personal' ? 'selected' : ''}>รถส่วนตัว</option>
-          <option value="public" ${vMode === 'public' ? 'selected' : ''}>รถโดยสาร</option>
-        </select>
-      </td>
-      <td style="padding:4px 6px; text-align:center;">
-        <button type="button" class="btn btn-outline btn-xs" onclick="resetMemberOverride('${escName}')" style="padding:2px 6px; font-size:0.72rem;">↺</button>
-      </td>
-    `;
-    tbody.appendChild(tr);
-  });
-}
-
-function syncGlobalFromTravelGroups() {
-  if (!isMultiGroupTravelEnabled() || _travelGroupsState.length === 0) return;
-  const schedules = getEffectiveMemberSchedules();
-  const starts = schedules.map(s => s.startDate).filter(Boolean).sort();
-  const ends = schedules.map(s => s.endDate).filter(Boolean).sort();
-
-  const startEl = document.getElementById('travel-start-date');
-  const endEl = document.getElementById('travel-end-date');
-  const daysEl = document.getElementById('travel-total-days');
-  if (starts.length > 0 && startEl) startEl.value = starts[0];
-  if (ends.length > 0 && endEl) endEl.value = ends[ends.length - 1];
-  if (starts.length > 0 && ends.length > 0 && daysEl) {
-    daysEl.value = calcDaysBetweenDates(starts[0], ends[ends.length - 1]);
-  }
-
-  // Sync overall vehicle checkboxes & plates from groups
-  const modes = new Set(schedules.map(s => s.vehicleMode));
-  _travelGroupsState.forEach(g => modes.add(g.vehicleMode));
-  const hasGov = modes.has('gov');
-  const hasPers = modes.has('personal');
-  const cbPub = document.getElementById('travel-vtype-public');
-  const cbGov = document.getElementById('travel-vtype-gov');
-  const cbPer = document.getElementById('travel-vtype-personal');
-  if (cbPub) cbPub.checked = !hasGov && !hasPers;
-  if (cbGov) cbGov.checked = hasGov;
-  if (cbPer) cbPer.checked = hasPers;
-
-  const firstGov = _travelGroupsState.find(g => g.vehicleMode === 'gov' && g.govPlate);
-  const govPlateEl = document.getElementById('travel-gov-vehicle-plate');
-  if (firstGov && govPlateEl && !govPlateEl.value) govPlateEl.value = firstGov.govPlate;
-
-  if (hasPers) {
-    const pList = document.getElementById('travel-personal-cars-list');
-    if (pList) {
-      pList.innerHTML = '';
-      _travelGroupsState.filter(g => g.vehicleMode === 'personal').forEach(g => {
-        addPersonalCarRow(g.personalCarOwner || '', g.personalCarPlate || '');
-      });
-    }
-  }
-  toggleVehicleFields();
-}
-
-// ============================================================
 // TRAVEL EXPENSE RATES & POSITION-AWARE GROUP CALCULATOR
 // ============================================================
 const TRAVEL_POSITION_CATEGORIES = [
@@ -5789,118 +5314,7 @@ function getTab1CategoryCounts() {
 // Sync both Allowance Groups and Lodging Groups from Tab 1 travelers
 window.syncTravelExpenseGroups = (resetOverrides = false) => {
   syncAllowanceGroups(resetOverrides);
-  if (isMultiGroupTravelEnabled()) {
-    syncMultiGroupAllowanceCards(resetOverrides);
-  }
   syncRentGroups(resetOverrides);
-  calcAllAllowanceDays();
-};
-
-function getMultiGroupAllowanceBuckets() {
-  const schedules = getEffectiveMemberSchedules();
-  const buckets = [];
-  const bucketMap = new Map();
-  schedules.forEach(s => {
-    const key = `${s.groupId}__d${s.days}`;
-    if (!bucketMap.has(key)) {
-      const b = {
-        key,
-        groupId: s.groupId,
-        groupName: s.isOverride ? `${s.groupName} (ปรับวัน: ${s.days} วัน)` : s.groupName,
-        startDate: s.startDate,
-        endDate: s.endDate,
-        days: s.days,
-        nights: s.nights,
-        members: [],
-        catCounts: {}
-      };
-      bucketMap.set(key, b);
-      buckets.push(b);
-    }
-    const b = bucketMap.get(key);
-    b.members.push(s);
-    b.catCounts[s.category] = (b.catCounts[s.category] || 0) + 1;
-  });
-  return buckets;
-}
-
-function syncMultiGroupAllowanceCards(resetOverrides = false) {
-  const container = document.getElementById('multi-group-allowance-container');
-  if (!container) return;
-
-  // Snapshot existing per-day ratios per bucket
-  const prevRatios = {};
-  if (!resetOverrides) {
-    container.querySelectorAll('.mg-allow-card').forEach(card => {
-      const key = card.dataset.bucketKey;
-      prevRatios[key] = [];
-      card.querySelectorAll('.mg-day-ratio').forEach(sel => {
-        prevRatios[key].push({
-          ratio: sel.value,
-          customRate: parseFloat(sel.closest('.mg-day-row')?.querySelector('.mg-day-custom')?.value) || 0
-        });
-      });
-    });
-  }
-
-  const buckets = getMultiGroupAllowanceBuckets();
-  const rates = getTravelExpenseRates();
-  container.innerHTML = '';
-
-  buckets.forEach(b => {
-    const card = document.createElement('div');
-    card.className = 'mg-allow-card';
-    card.dataset.bucketKey = b.key;
-    card.dataset.groupId = b.groupId;
-    card.style.cssText = 'background:#fff; border:1px solid #c7d2fe; border-radius:8px; padding:10px 12px;';
-
-    const posBadges = TRAVEL_POSITION_CATEGORIES.filter(c => (b.catCounts[c.key] || 0) > 0).map(c => {
-      const cnt = b.catCounts[c.key];
-      const r = rates[c.key].allowanceRate;
-      return `<span style="background:#eef2ff; color:#3730a3; padding:2px 8px; border-radius:999px; font-size:0.75rem; font-weight:600;">${escapeHtml(c.label)}: ${cnt} คน (${fmtBahtShort(r)} บ./วัน)</span>`;
-    }).join(' ');
-
-    const savedDays = prevRatios[b.key] || [];
-    let daysHtml = '';
-    for (let d = 1; d <= b.days; d++) {
-      const prev = savedDays[d - 1];
-      const ratio = prev ? prev.ratio : '1';
-      const customVal = prev ? prev.customRate : 0;
-      daysHtml += `
-        <div class="mg-day-row" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:4px 0; border-top:1px dashed #e2e8f0;">
-          <span style="font-size:0.78rem; font-weight:600; color:#475569; min-width:56px;">วันที่ ${d}</span>
-          <select class="form-input form-input-sm mg-day-ratio" style="max-width:190px; font-size:0.78rem; padding:3px 6px;" onchange="onMultiGroupDayRatioChange(this)">
-            <option value="1" ${ratio === '1' ? 'selected' : ''}>เต็มวัน (100%)</option>
-            <option value="2/3" ${ratio === '2/3' ? 'selected' : ''}>2/3 วัน (16 ชม.+)</option>
-            <option value="1/3" ${ratio === '1/3' ? 'selected' : ''}>1/3 วัน (8–16 ชม.)</option>
-            <option value="0" ${ratio === '0' ? 'selected' : ''}>ไม่เบิก (0 บาท)</option>
-            <option value="custom" ${ratio === 'custom' ? 'selected' : ''}>กำหนดเอง...</option>
-          </select>
-          <input type="number" class="form-input form-input-sm mg-day-custom" value="${customVal}" min="0" style="width:90px; padding:3px 6px; font-size:0.78rem; display:${ratio === 'custom' ? 'inline-block' : 'none'};" oninput="calcAllAllowanceDays()">
-          <span class="mg-day-sub" style="margin-left:auto; font-size:0.8rem; font-weight:700; color:#0f766e;">0.00</span>
-        </div>
-      `;
-    }
-
-    card.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
-        <div>
-          <strong style="color:#1e293b; font-size:0.86rem;">${escapeHtml(b.groupName)}</strong>
-          <span style="font-size:0.78rem; color:#64748b; margin-left:6px;">(${b.days} วัน • ${b.members.length} คน: ${escapeHtml(b.members.map(m => m.name).join(', '))})</span>
-        </div>
-        <span class="mg-card-total" style="font-weight:800; color:#0f766e; font-size:0.9rem;">รวม 0.00 บาท</span>
-      </div>
-      <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;">${posBadges}</div>
-      <div>${daysHtml}</div>
-    `;
-    container.appendChild(card);
-  });
-}
-
-window.onMultiGroupDayRatioChange = (sel) => {
-  const row = sel.closest('.mg-day-row');
-  const customInp = row?.querySelector('.mg-day-custom');
-  if (customInp) customInp.style.display = sel.value === 'custom' ? 'inline-block' : 'none';
   calcAllAllowanceDays();
 };
 
@@ -5961,8 +5375,8 @@ function syncRentGroups(resetOverrides = false) {
   const prevState = {};
   if (!resetOverrides) {
     tbody.querySelectorAll('.rent-group-row').forEach(tr => {
-      const key = tr.dataset.rowKey || tr.dataset.category;
-      prevState[key] = {
+      const cat = tr.dataset.category;
+      prevState[cat] = {
         mode: tr.querySelector('.rent-group-mode')?.value,
         nights: parseFloat(tr.querySelector('.rent-group-nights')?.value),
         rate: parseFloat(tr.querySelector('.rent-group-rate')?.value)
@@ -5970,75 +5384,29 @@ function syncRentGroups(resetOverrides = false) {
     });
   }
 
+  const counts = getTab1CategoryCounts();
   const rates = getTravelExpenseRates();
   const globalMode = document.querySelector('input[name="travel-rent-mode"]:checked')?.value || 'lump_sum';
   const globalNights = parseFloat(document.getElementById('travel-days-rent')?.value) || 0;
 
   tbody.innerHTML = '';
-
-  const rowsToRender = [];
-  if (isMultiGroupTravelEnabled()) {
-    const schedules = getEffectiveMemberSchedules();
-    const bucketMap = new Map();
-    schedules.forEach(s => {
-      const bKey = `${s.groupId}__n${s.nights}__${s.category}`;
-      if (!bucketMap.has(bKey)) {
-        const catObj = TRAVEL_POSITION_CATEGORIES.find(c => c.key === s.category) || TRAVEL_POSITION_CATEGORIES[1];
-        bucketMap.set(bKey, {
-          rowKey: bKey,
-          groupId: s.groupId,
-          groupName: s.isOverride ? `${s.groupName} (ปรับคืน: ${s.nights})` : s.groupName,
-          category: s.category,
-          displayLabel: `${s.groupName} • ${catObj.label}`,
-          count: 0,
-          defaultNights: s.nights,
-          members: []
-        });
-        rowsToRender.push(bucketMap.get(bKey));
-      }
-      const b = bucketMap.get(bKey);
-      b.count += 1;
-      b.members.push(s.name);
-    });
-  } else {
-    const counts = getTab1CategoryCounts();
-    TRAVEL_POSITION_CATEGORIES.forEach(cat => {
-      const count = counts[cat.key] || 0;
-      if (count > 0) {
-        rowsToRender.push({
-          rowKey: cat.key,
-          groupId: 'default',
-          groupName: '',
-          category: cat.key,
-          displayLabel: cat.label,
-          count,
-          defaultNights: globalNights,
-          members: []
-        });
-      }
-    });
-  }
-
-  rowsToRender.forEach(item => {
-    const cfg = rates[item.category] || DEFAULT_TRAVEL_EXPENSE_RATES.teacher;
-    const prev = (!resetOverrides && prevState[item.rowKey]) ? prevState[item.rowKey] : null;
+  TRAVEL_POSITION_CATEGORIES.forEach(cat => {
+    const count = counts[cat.key] || 0;
+    if (count <= 0) return;
+    const cfg = rates[cat.key];
+    const prev = (!resetOverrides && prevState[cat.key]) ? prevState[cat.key] : null;
     const mode = (prev && prev.mode) ? prev.mode : globalMode;
-    const nights = (prev && Number.isFinite(prev.nights)) ? prev.nights : item.defaultNights;
+    const nights = (prev && Number.isFinite(prev.nights)) ? prev.nights : globalNights;
     const rateVal = (prev && Number.isFinite(prev.rate))
       ? (mode === 'lump_sum' ? cfg.lodgingLumpSum : prev.rate)
       : (mode === 'lump_sum' ? cfg.lodgingLumpSum : cfg.lodgingActualMax);
-    const count = item.count;
 
     const tr = document.createElement('tr');
     tr.className = 'rent-group-row';
-    tr.dataset.category = item.category;
-    tr.dataset.rowKey = item.rowKey;
-    tr.dataset.groupId = item.groupId || 'default';
-    tr.dataset.groupName = item.groupName || '';
-    tr.dataset.members = JSON.stringify(item.members || []);
+    tr.dataset.category = cat.key;
     tr.style.borderTop = '1px solid #e2e8f0';
     tr.innerHTML = `
-      <td style="padding:8px 10px; font-weight:600; color:#1e293b;">${escapeHtml(item.displayLabel)}</td>
+      <td style="padding:8px 10px; font-weight:600; color:#1e293b;">${escapeHtml(cat.label)}</td>
       <td style="padding:6px 8px;">
         <select class="form-input form-input-sm rent-group-mode" style="font-size:0.8rem; padding:5px 6px; background:#fff;" onchange="onRentGroupModeChange(this)">
           <option value="lump_sum" ${mode === 'lump_sum' ? 'selected' : ''}>🏷️ เหมาจ่าย</option>
@@ -6201,100 +5569,6 @@ window.onAllowanceRateChange = (id) => {
 };
 
 function collectAllowanceCalculation() {
-  if (isMultiGroupTravelEnabled()) {
-    const rates = getTravelExpenseRates();
-    const rateOverrideByCat = {};
-    document.querySelectorAll('#allowance-groups-container .allow-group-row').forEach(tr => {
-      const c = tr.dataset.category;
-      const r = parseFloat(tr.querySelector('.allow-group-rate')?.value);
-      if (c && Number.isFinite(r)) rateOverrideByCat[c] = r;
-    });
-
-    const buckets = getMultiGroupAllowanceBuckets();
-    const bucketMap = new Map(buckets.map(b => [b.key, b]));
-    const cards = document.querySelectorAll('#multi-group-allowance-container .mg-allow-card');
-
-    let grandAllowance = 0;
-    let totalPeople = 0;
-    let maxDays = 0;
-    const catTotals = {};
-    const breakdown = [];
-    const memberAllowanceMap = {};
-
-    cards.forEach(card => {
-      const b = bucketMap.get(card.dataset.bucketKey);
-      if (!b) return;
-      totalPeople += b.members.length;
-      if (b.days > maxDays) maxDays = b.days;
-
-      const dayConfigs = [];
-      card.querySelectorAll('.mg-day-row').forEach(dRow => {
-        const ratio = dRow.querySelector('.mg-day-ratio')?.value || '1';
-        const customRate = parseFloat(dRow.querySelector('.mg-day-custom')?.value) || 0;
-        dayConfigs.push({ ratio, customRate, el: dRow });
-      });
-
-      let cardTotal = 0;
-      dayConfigs.forEach(dc => {
-        let daySub = 0;
-        b.members.forEach(m => {
-          const fullR = Number.isFinite(rateOverrideByCat[m.category]) ? rateOverrideByCat[m.category] : (rates[m.category]?.allowanceRate || 240);
-          const r = calcAllowanceRateForRatio(fullR, dc.ratio, dc.customRate);
-          daySub = round2(daySub + r);
-        });
-        const subEl = dc.el.querySelector('.mg-day-sub');
-        if (subEl) subEl.textContent = daySub.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        cardTotal = round2(cardTotal + daySub);
-      });
-
-      const cardTotEl = card.querySelector('.mg-card-total');
-      if (cardTotEl) cardTotEl.textContent = `รวม ${cardTotal.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} บาท`;
-      grandAllowance = round2(grandAllowance + cardTotal);
-
-      TRAVEL_POSITION_CATEGORIES.forEach(cat => {
-        const cnt = b.catCounts[cat.key] || 0;
-        if (cnt <= 0) return;
-        const fullR = Number.isFinite(rateOverrideByCat[cat.key]) ? rateOverrideByCat[cat.key] : (rates[cat.key]?.allowanceRate || 240);
-        let perPerson = 0;
-        const rateBuckets = {};
-        dayConfigs.forEach(dc => {
-          const r = calcAllowanceRateForRatio(fullR, dc.ratio, dc.customRate);
-          perPerson = round2(perPerson + r);
-          if (r > 0) rateBuckets[String(r)] = (rateBuckets[String(r)] || 0) + 1;
-        });
-        const subTotal = round2(perPerson * cnt);
-        catTotals[cat.key] = round2((catTotals[cat.key] || 0) + subTotal);
-
-        const parts = Object.keys(rateBuckets).sort((a, x) => parseFloat(x) - parseFloat(a)).map(r => `${fmtBahtShort(r)} บ. × ${rateBuckets[r]} วัน`);
-        breakdown.push({
-          groupId: b.groupId,
-          groupName: b.groupName,
-          days: b.days,
-          category: cat.key,
-          label: `${b.groupName} • ${cat.label}`,
-          people: cnt,
-          fullRate: fullR,
-          daySummary: parts.join(' + '),
-          total: subTotal,
-          perPerson
-        });
-
-        b.members.filter(m => m.category === cat.key).forEach(m => {
-          memberAllowanceMap[m.name] = perPerson;
-        });
-      });
-    });
-
-    // Update top position summary table totals
-    document.querySelectorAll('#allowance-groups-container .allow-group-row').forEach(tr => {
-      const c = tr.dataset.category;
-      const subEl = tr.querySelector('.allow-group-sub');
-      if (subEl) subEl.textContent = (catTotals[c] || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    });
-
-    return { groups: [], dayRows: [], grandAllowance, activeDayCount: maxDays, totalPeople, breakdown, memberAllowanceMap };
-  }
-
   const groupRows = document.querySelectorAll('#allowance-groups-container .allow-group-row');
   const groups = [];
   groupRows.forEach(tr => {
@@ -6413,15 +5687,6 @@ window.calcAllAllowanceDays = () => {
 };
 
 window.fillAllowanceRatio = (ratio) => {
-  if (isMultiGroupTravelEnabled()) {
-    document.querySelectorAll('#multi-group-allowance-container .mg-day-ratio').forEach(sel => {
-      sel.value = String(ratio);
-      const customInp = sel.closest('.mg-day-row')?.querySelector('.mg-day-custom');
-      if (customInp) customInp.style.display = ratio === 'custom' ? 'inline-block' : 'none';
-    });
-    calcAllAllowanceDays();
-    return;
-  }
   document.querySelectorAll('#allowance-days-container > div[id^="aday-"]').forEach(row => {
     if (!row.id.startsWith('aday-') || row.id.includes('sub')) return;
     const sel = row.querySelector('.aday-ratio-select');
@@ -6481,17 +5746,9 @@ function collectRentCalculation() {
     if (people > 0 && nights > 0) modesSet.add(mode);
     totalRent = round2(totalRent + sub);
     totalPeople += people;
-    let rowMembers = [];
-    try { rowMembers = tr.dataset.members ? JSON.parse(tr.dataset.members) : []; } catch (_) {}
-    const grpId = tr.dataset.groupId || 'default';
-    const grpName = tr.dataset.groupName || '';
     breakdown.push({
-      rowKey: tr.dataset.rowKey || cat,
-      groupId: grpId,
-      groupName: grpName,
-      members: rowMembers,
       category: cat,
-      label: grpName ? `${grpName} • ${getTravelCategoryLabel(cat)}` : getTravelCategoryLabel(cat),
+      label: getTravelCategoryLabel(cat),
       mode,
       modeLabel: mode === 'actual' ? 'จ่ายตามจริง' : 'เหมาจ่าย',
       people,
@@ -6702,23 +5959,6 @@ async function initTravelPage() {
   if (lumpRadio) lumpRadio.checked = true;
   const rentDaysInp = document.getElementById('travel-days-rent');
   if (rentDaysInp) rentDaysInp.value = 0;
-
-  // Reset multi-group travel state
-  _travelGroupsState = [];
-  _memberOverridesState = {};
-  _travelGroupCounter = 0;
-  const mgToggle = document.getElementById('travel-multi-group-toggle');
-  if (mgToggle) mgToggle.checked = false;
-  const mgPanel = document.getElementById('travel-multi-group-panel');
-  if (mgPanel) mgPanel.style.display = 'none';
-  const mgActions = document.getElementById('travel-multi-group-actions');
-  if (mgActions) mgActions.style.display = 'none';
-  const mgOvPanel = document.getElementById('travel-member-overrides-panel');
-  if (mgOvPanel) mgOvPanel.style.display = 'none';
-  const singleWrap = document.getElementById('single-group-allowance-days-wrap');
-  if (singleWrap) singleWrap.style.display = 'block';
-  const multiAllowPanel = document.getElementById('multi-group-allowance-panel');
-  if (multiAllowPanel) multiAllowPanel.style.display = 'none';
 
   // Reset allowance days container
   const adaysContainer = document.getElementById('allowance-days-container');
@@ -7206,26 +6446,6 @@ window.openEditTravelForm = async (travelId) => {
       }
     }
     toggleVehicleFields();
-
-    // Restore multi-group travel state if saved
-    _travelGroupsState = Array.isArray(details.travelGroups) ? JSON.parse(JSON.stringify(details.travelGroups)) : [];
-    _memberOverridesState = (details.memberOverrides && typeof details.memberOverrides === 'object') ? JSON.parse(JSON.stringify(details.memberOverrides)) : {};
-    _travelGroupCounter = _travelGroupsState.length;
-    const mgToggleEdit = document.getElementById('travel-multi-group-toggle');
-    if (mgToggleEdit) {
-      mgToggleEdit.checked = !!details.isMultiGroupTravel && _travelGroupsState.length > 0;
-    }
-    const isMgEdit = !!mgToggleEdit?.checked;
-    const mgPanelEdit = document.getElementById('travel-multi-group-panel');
-    const mgActionsEdit = document.getElementById('travel-multi-group-actions');
-    const singleWrapEdit = document.getElementById('single-group-allowance-days-wrap');
-    const multiAllowEdit = document.getElementById('multi-group-allowance-panel');
-    if (mgPanelEdit) mgPanelEdit.style.display = isMgEdit ? 'block' : 'none';
-    if (mgActionsEdit) mgActionsEdit.style.display = isMgEdit ? 'flex' : 'none';
-    if (singleWrapEdit) singleWrapEdit.style.display = isMgEdit ? 'none' : 'block';
-    if (multiAllowEdit) multiAllowEdit.style.display = isMgEdit ? 'block' : 'none';
-    if (isMgEdit) renderTravelGroupsUI();
-
     syncTravelExpenseGroups(true);
 
     // Restore allowance group overrides if saved
@@ -7544,57 +6764,7 @@ async function handleTravelSubmit(e) {
     routeTotal: parseFloat(document.getElementById('travel-legs-grand')?.value) || 0
   };
 
-  // Build per-member allocations snapshot for Clearance, Print, and SmartFlow
-  const schedulesSnapshot = getEffectiveMemberSchedules();
-  const rentPerPersonByName = {};
-  (rentCalc.breakdown || []).forEach(b => {
-    if (Array.isArray(b.members) && b.members.length > 0) {
-      b.members.forEach(nm => { rentPerPersonByName[nm] = b.perPerson; });
-    }
-  });
-  const memberAllocations = schedulesSnapshot.map(s => {
-    let memAllow = 0;
-    if (allowCalc.memberAllowanceMap && allowCalc.memberAllowanceMap[s.name] !== undefined) {
-      memAllow = allowCalc.memberAllowanceMap[s.name];
-    } else {
-      const catRow = (allowCalc.breakdown || []).find(b => b.category === s.category);
-      memAllow = catRow ? catRow.perPerson : 0;
-    }
-    let memRent = rentPerPersonByName[s.name];
-    if (memRent === undefined) {
-      const rRow = (rentCalc.breakdown || []).find(b => b.category === s.category);
-      memRent = rRow ? rRow.perPerson : 0;
-    }
-    const memVehicle = vehicleLegs
-      .filter(l => l.type === 'personal_car' && (l.owner || '').trim() === s.name)
-      .reduce((sum, l) => round2(sum + (parseFloat(l.cost) || 0)), 0);
-    return {
-      name: s.name,
-      position: s.position,
-      category: s.category,
-      groupId: s.groupId,
-      groupName: s.groupName,
-      startDate: s.startDate,
-      endDate: s.endDate,
-      days: s.days,
-      nights: s.nights,
-      vehicleMode: s.vehicleMode,
-      plate: s.plate,
-      isOverride: s.isOverride,
-      isDriver: s.isDriver,
-      allowance: memAllow,
-      rent: memRent,
-      vehicle: memVehicle,
-      total: round2(memAllow + memRent + memVehicle)
-    };
-  });
-
-  const isMultiGroupTravel = isMultiGroupTravelEnabled() && _travelGroupsState.length > 0;
   const detailsObj = {
-    isMultiGroupTravel,
-    travelGroups: isMultiGroupTravel ? _travelGroupsState : [],
-    memberOverrides: isMultiGroupTravel ? _memberOverridesState : {},
-    memberAllocations,
     expenseType,
     docDate: document.getElementById('travel-doc-date')?.value || '',
     requesterName: document.getElementById('travel-requester-name')?.value || '',
@@ -8012,44 +7182,29 @@ window.openClearanceModal = (reportId, travelId, budget) => {
     accAllow = round2(displayAllowance / pCount);
     accRent = round2(displayRent / pCount);
     
-    const allocByName = {};
-    if (Array.isArray(reqDetails.memberAllocations)) {
-      reqDetails.memberAllocations.forEach(a => {
-        if (a && a.name) allocByName[a.name.trim()] = a;
-      });
-    }
-    const formatMemberSub = (basePos, alloc) => {
-      if (!alloc || !reqDetails.isMultiGroupTravel) return basePos;
-      return `${basePos} • [${alloc.groupName}: ${alloc.days} วัน ${alloc.nights} คืน]`;
-    };
-
     const reqCat = reqDetails.requesterCategory || inferTravelerCategory((currentUser && currentUser.position) || '', (currentUser && currentUser.staffType) || '');
-    const mainAlloc = allocByName[reporterName.trim()];
-    mainAllow = mainAlloc ? mainAlloc.allowance : (hasAllowBreakdown ? (allowByCat[reqCat] ?? accAllow) : accAllow);
-    mainRent = mainAlloc ? mainAlloc.rent : (hasRentBreakdown ? (rentByCat[reqCat] ?? accRent) : accRent);
-    mainVehicle = round2(unassignedVehicle + (vehicleByOwner[reporterName.trim()] || (mainAlloc ? mainAlloc.vehicle : 0)));
+    mainAllow = hasAllowBreakdown ? (allowByCat[reqCat] ?? accAllow) : accAllow;
+    mainRent = hasRentBreakdown ? (rentByCat[reqCat] ?? accRent) : accRent;
+    mainVehicle = round2(unassignedVehicle + (vehicleByOwner[reporterName.trim()] || 0));
     mainOther = displayOther;
 
     // 1. Add main reporter
-    addTravelerClearanceRow(reporterName, formatMemberSub('ผู้รายงาน', mainAlloc), mainAllow, mainRent, mainVehicle, mainOther);
+    addTravelerClearanceRow(reporterName, 'ผู้รายงาน', mainAllow, mainRent, mainVehicle, mainOther);
     
-    // 2. Add accompanying travelers using each person's allocation / position category + personal car compensation
+    // 2. Add accompanying travelers using each person's position category + personal car compensation
     travelers.forEach(t => {
-      const tName = (t.name || '').trim();
-      const tAlloc = allocByName[tName];
       const tCat = t.category || inferTravelerCategory(t.position || '', '');
-      const tAllow = tAlloc ? tAlloc.allowance : (hasAllowBreakdown ? (allowByCat[tCat] ?? accAllow) : accAllow);
-      const tRent = tAlloc ? tAlloc.rent : (hasRentBreakdown ? (rentByCat[tCat] ?? accRent) : accRent);
-      const tVeh = vehicleByOwner[tName] || (tAlloc ? tAlloc.vehicle : 0);
-      const tPos = formatMemberSub(t.position || getTravelCategoryLabel(tCat), tAlloc);
+      const tAllow = hasAllowBreakdown ? (allowByCat[tCat] ?? accAllow) : accAllow;
+      const tRent = hasRentBreakdown ? (rentByCat[tCat] ?? accRent) : accRent;
+      const tVeh = vehicleByOwner[(t.name || '').trim()] || 0;
+      const tPos = t.position || getTravelCategoryLabel(tCat);
       addTravelerClearanceRow(t.name, tPos, tAllow, tRent, tVeh, 0);
     });
     // 3. Add separate government car driver if claiming expenses
     if (hasSeparateDriver) {
-      const dAlloc = allocByName[separateDriverName];
-      const dAllow = dAlloc ? dAlloc.allowance : (hasAllowBreakdown ? (allowByCat['driver'] ?? accAllow) : accAllow);
-      const dRent = dAlloc ? dAlloc.rent : (hasRentBreakdown ? (rentByCat['driver'] ?? accRent) : accRent);
-      addTravelerClearanceRow(separateDriverName, formatMemberSub('พนักงานขับรถ', dAlloc), dAllow, dRent, 0, 0);
+      const dAllow = hasAllowBreakdown ? (allowByCat['driver'] ?? accAllow) : accAllow;
+      const dRent = hasRentBreakdown ? (rentByCat['driver'] ?? accRent) : accRent;
+      addTravelerClearanceRow(separateDriverName, 'พนักงานขับรถ', dAllow, dRent, 0, 0);
     }
   } else {
     // 1. Add main reporter
