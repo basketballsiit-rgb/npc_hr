@@ -1237,26 +1237,60 @@
               กำหนดชื่อ-สกุลผู้บริหารสำหรับนำไปแสดงในเอกสารใบลา หนังสือขออนุญาตไปราชการ ประมาณการค่าใช้จ่าย สัญญายืมเงิน และรายงานผลไปราชการทุกฉบับ
             </p>
 
-            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:14px; margin-bottom:18px;">
-              <div>
-                <label for="setting-exec-director" style="display:block; font-size:0.85rem; font-weight:600; color:#334155; margin-bottom:5px;">1. ผู้อำนวยการ</label>
-                <input type="text" id="setting-exec-director" class="form-input" placeholder="เช่น นายกเชษฐ์ กิ่งชนะ" style="padding:9px 12px; font-size:0.92rem;">
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:14px; margin-bottom:18px;">
+              <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                  <label for="setting-exec-director" style="font-size:0.85rem; font-weight:700; color:#1e293b; margin:0;">1. ผู้อำนวยการ</label>
+                  <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.78rem; font-weight:600; color:#b45309; cursor:pointer; margin:0;">
+                    <input type="checkbox" id="setting-exec-director-acting" onchange="onToggleExecutiveActing('director')" style="accent-color:#d97706;"> รักษาการ
+                  </label>
+                </div>
+                <input type="text" id="setting-exec-director" class="form-input" placeholder="ชื่อ-สกุล เช่น นายกเชษฐ์ กิ่งชนะ" style="padding:8px 10px; font-size:0.9rem; margin-bottom:6px;">
+                <input type="text" id="setting-exec-director-title" class="form-input" placeholder="ชื่อตำแหน่งในเอกสาร" style="padding:7px 10px; font-size:0.82rem; color:#475569; background:#fff;">
               </div>
-              <div>
-                <label for="setting-exec-deputy-academic" style="display:block; font-size:0.85rem; font-weight:600; color:#334155; margin-bottom:5px;">2. รองผู้อำนวยการฝ่ายวิชาการ</label>
-                <input type="text" id="setting-exec-deputy-academic" class="form-input" placeholder="เช่น นายนิพนธ์ ร่องพืช" style="padding:9px 12px; font-size:0.92rem;">
+
+              <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                  <label for="setting-exec-deputy-academic" style="font-size:0.85rem; font-weight:700; color:#1e293b; margin:0;">2. รองผู้อำนวยการฝ่ายวิชาการ</label>
+                  <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.78rem; font-weight:600; color:#b45309; cursor:pointer; margin:0;">
+                    <input type="checkbox" id="setting-exec-deputy-academic-acting" onchange="onToggleExecutiveActing('deputy_academic')" style="accent-color:#d97706;"> รักษาการ
+                  </label>
+                </div>
+                <input type="text" id="setting-exec-deputy-academic" class="form-input" placeholder="ชื่อ-สกุล เช่น นายนิพนธ์ ร่องพืช" style="padding:8px 10px; font-size:0.9rem; margin-bottom:6px;">
+                <input type="text" id="setting-exec-deputy-academic-title" class="form-input" placeholder="ชื่อตำแหน่งในเอกสาร" style="padding:7px 10px; font-size:0.82rem; color:#475569; background:#fff;">
               </div>
-              <div>
-                <label for="setting-exec-deputy-student" style="display:block; font-size:0.85rem; font-weight:600; color:#334155; margin-bottom:5px;">3. รองผู้อำนวยการฝ่ายกิจการนักเรียนนักศึกษา</label>
-                <input type="text" id="setting-exec-deputy-student" class="form-input" placeholder="เช่น นายวิทยา ปันโน" style="padding:9px 12px; font-size:0.92rem;">
+
+              <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                  <label for="setting-exec-deputy-student" style="font-size:0.85rem; font-weight:700; color:#1e293b; margin:0;">3. รองผู้อำนวยการฝ่ายกิจการนักเรียนนักศึกษา</label>
+                  <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.78rem; font-weight:600; color:#b45309; cursor:pointer; margin:0;">
+                    <input type="checkbox" id="setting-exec-deputy-student-acting" onchange="onToggleExecutiveActing('deputy_student')" style="accent-color:#d97706;"> รักษาการ
+                  </label>
+                </div>
+                <input type="text" id="setting-exec-deputy-student" class="form-input" placeholder="ชื่อ-สกุล เช่น นายวิทยา ปันโน" style="padding:8px 10px; font-size:0.9rem; margin-bottom:6px;">
+                <input type="text" id="setting-exec-deputy-student-title" class="form-input" placeholder="ชื่อตำแหน่งในเอกสาร" style="padding:7px 10px; font-size:0.82rem; color:#475569; background:#fff;">
               </div>
-              <div>
-                <label for="setting-exec-deputy-strategy" style="display:block; font-size:0.85rem; font-weight:600; color:#334155; margin-bottom:5px;">4. รองผู้อำนวยการฝ่ายยุทธศาสตร์และแผนงาน</label>
-                <input type="text" id="setting-exec-deputy-strategy" class="form-input" placeholder="เช่น นายนิพนธ์ ร่องพืช" style="padding:9px 12px; font-size:0.92rem;">
+
+              <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                  <label for="setting-exec-deputy-strategy" style="font-size:0.85rem; font-weight:700; color:#1e293b; margin:0;">4. รองผู้อำนวยการฝ่ายยุทธศาสตร์และแผนงาน</label>
+                  <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.78rem; font-weight:600; color:#b45309; cursor:pointer; margin:0;">
+                    <input type="checkbox" id="setting-exec-deputy-strategy-acting" onchange="onToggleExecutiveActing('deputy_strategy')" style="accent-color:#d97706;"> รักษาการ
+                  </label>
+                </div>
+                <input type="text" id="setting-exec-deputy-strategy" class="form-input" placeholder="ชื่อ-สกุล เช่น นายนิพนธ์ ร่องพืช" style="padding:8px 10px; font-size:0.9rem; margin-bottom:6px;">
+                <input type="text" id="setting-exec-deputy-strategy-title" class="form-input" placeholder="ชื่อตำแหน่งในเอกสาร" style="padding:7px 10px; font-size:0.82rem; color:#475569; background:#fff;">
               </div>
-              <div>
-                <label for="setting-exec-deputy-resources" style="display:block; font-size:0.85rem; font-weight:600; color:#334155; margin-bottom:5px;">5. รองผู้อำนวยการฝ่ายบริหารทรัพยากร</label>
-                <input type="text" id="setting-exec-deputy-resources" class="form-input" placeholder="เช่น นายจักรพงศ์ พรหมสกุลปัญญา" style="padding:9px 12px; font-size:0.92rem;">
+
+              <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                  <label for="setting-exec-deputy-resources" style="font-size:0.85rem; font-weight:700; color:#1e293b; margin:0;">5. รองผู้อำนวยการฝ่ายบริหารทรัพยากร</label>
+                  <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.78rem; font-weight:600; color:#b45309; cursor:pointer; margin:0;">
+                    <input type="checkbox" id="setting-exec-deputy-resources-acting" onchange="onToggleExecutiveActing('deputy_resources')" style="accent-color:#d97706;"> รักษาการ
+                  </label>
+                </div>
+                <input type="text" id="setting-exec-deputy-resources" class="form-input" placeholder="ชื่อ-สกุล เช่น นายจักรพงศ์ พรหมสกุลปัญญา" style="padding:8px 10px; font-size:0.9rem; margin-bottom:6px;">
+                <input type="text" id="setting-exec-deputy-resources-title" class="form-input" placeholder="ชื่อตำแหน่งในเอกสาร" style="padding:7px 10px; font-size:0.82rem; color:#475569; background:#fff;">
               </div>
             </div>
 
@@ -2817,7 +2851,7 @@
   </div>
 
   <!-- Load Custom JS logic -->
-  <script src="app.js?v=85.0"></script>
+  <script src="app.js?v=86.0"></script>
 
   <script>
     window.startKeycloakLogin = function(e) {

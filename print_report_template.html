@@ -344,7 +344,7 @@
             <td style="text-align: center; width: 55%;">
               <div>ลงชื่อ .......................................................</div>
               <div style="margin-top: 2px;">( <span id="report-deputy-name" class="bold">......................................................</span> )</div>
-              <div style="margin-top: 2px;">รองผู้อำนวยการฝ่าย<span id="report-deputy-dept-sig">.........................................</span></div>
+              <div id="report-deputy-title-full" style="margin-top: 2px;">รองผู้อำนวยการฝ่าย<span id="report-deputy-dept-sig">.........................................</span></div>
             </td>
           </tr>
         </table>
@@ -359,7 +359,7 @@
             <td style="text-align: center; width: 55%;">
               <div>ลงชื่อ .......................................................</div>
               <div style="margin-top: 2px;">( <span id="report-director-name" class="bold">นายกเชษฐ์ กิ่งชนะ</span> )</div>
-              <div style="margin-top: 2px;">ผู้อำนวยการวิทยาลัยสารพัดช่างน่าน</div>
+              <div id="report-director-title" style="margin-top: 2px;">ผู้อำนวยการวิทยาลัยสารพัดช่างน่าน</div>
             </td>
           </tr>
         </table>
@@ -420,10 +420,15 @@
       const dep = DEPUTIES[key] || DEPUTIES.academic;
       const deptEl = document.getElementById('report-deputy-dept');
       const nameEl = document.getElementById('report-deputy-name');
+      const fullTitleEl = document.getElementById('report-deputy-title-full');
       const sigEl = document.getElementById('report-deputy-dept-sig');
       if (deptEl) deptEl.textContent = dep.dept;
       if (nameEl) nameEl.textContent = dep.name;
-      if (sigEl) sigEl.textContent = dep.sig;
+      if (fullTitleEl && dep.title) {
+        fullTitleEl.textContent = dep.title;
+      } else if (sigEl) {
+        sigEl.textContent = dep.sig;
+      }
     };
 
     window.addEventListener('DOMContentLoaded', async () => {
@@ -446,18 +451,24 @@
             if (sData && sData.executive_signers) {
               const signers = typeof sData.executive_signers === 'string' ? JSON.parse(sData.executive_signers) : sData.executive_signers;
               if (signers.deputy_academic) DEPUTIES.academic.name = signers.deputy_academic;
+              if (signers.deputy_academic_title) DEPUTIES.academic.title = signers.deputy_academic_title;
               if (signers.deputy_strategy) DEPUTIES.strategy.name = signers.deputy_strategy;
+              if (signers.deputy_strategy_title) DEPUTIES.strategy.title = signers.deputy_strategy_title;
               if (signers.deputy_resources) DEPUTIES.resources.name = signers.deputy_resources;
+              if (signers.deputy_resources_title) DEPUTIES.resources.title = signers.deputy_resources_title;
               if (signers.deputy_student) DEPUTIES.student.name = signers.deputy_student;
+              if (signers.deputy_student_title) DEPUTIES.student.title = signers.deputy_student_title;
               const rDirEl = document.getElementById('report-director-name');
+              const rDirTitleEl = document.getElementById('report-director-title');
               if (rDirEl && signers.director) rDirEl.textContent = signers.director;
+              if (rDirTitleEl && signers.director_title) rDirTitleEl.textContent = signers.director_title;
               const rDepSel = document.getElementById('deputy-select');
               if (rDepSel) {
                 const labels = {
-                  academic: `รองฝ่ายวิชาการ (${DEPUTIES.academic.name})`,
-                  strategy: `รองฝ่ายยุทธศาสตร์และแผนงาน (${DEPUTIES.strategy.name})`,
-                  resources: `รองฝ่ายบริหารทรัพยากร (${DEPUTIES.resources.name})`,
-                  student: `รองฝ่ายพัฒนากิจการนักเรียน นักศึกษา (${DEPUTIES.student.name})`
+                  academic: `${signers.deputy_academic_acting ? 'รักษาการ' : ''}รองฝ่ายวิชาการ (${DEPUTIES.academic.name})`,
+                  strategy: `${signers.deputy_strategy_acting ? 'รักษาการ' : ''}รองฝ่ายยุทธศาสตร์และแผนงาน (${DEPUTIES.strategy.name})`,
+                  resources: `${signers.deputy_resources_acting ? 'รักษาการ' : ''}รองฝ่ายบริหารทรัพยากร (${DEPUTIES.resources.name})`,
+                  student: `${signers.deputy_student_acting ? 'รักษาการ' : ''}รองฝ่ายพัฒนากิจการนักเรียน นักศึกษา (${DEPUTIES.student.name})`
                 };
                 Array.from(rDepSel.options).forEach(opt => {
                   if (labels[opt.value]) opt.textContent = labels[opt.value];

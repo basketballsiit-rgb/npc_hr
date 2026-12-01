@@ -2115,10 +2115,20 @@ const DEFAULT_TRAVEL_EXPENSE_RATES = {
 
 const DEFAULT_EXECUTIVE_SIGNERS = {
   director: 'นายกเชษฐ์ กิ่งชนะ',
+  director_acting: false,
+  director_title: 'ผู้อำนวยการวิทยาลัยสารพัดช่างน่าน',
   deputy_academic: 'นายนิพนธ์ ร่องพืช',
+  deputy_academic_acting: false,
+  deputy_academic_title: 'รองผู้อำนวยการฝ่ายวิชาการ',
   deputy_student: 'นายวิทยา ปันโน',
+  deputy_student_acting: false,
+  deputy_student_title: 'รองผู้อำนวยการฝ่ายพัฒนากิจการนักเรียน นักศึกษา',
   deputy_strategy: 'นายนิพนธ์ ร่องพืช',
-  deputy_resources: 'นายจักรพงศ์ พรหมสกุลปัญญา'
+  deputy_strategy_acting: false,
+  deputy_strategy_title: 'รองผู้อำนวยการฝ่ายยุทธศาสตร์และแผนงาน',
+  deputy_resources: 'นายจักรพงศ์ พรหมสกุลปัญญา',
+  deputy_resources_acting: false,
+  deputy_resources_title: 'รองผู้อำนวยการฝ่ายบริหารทรัพยากร'
 };
 
 // 5. Settings Routes
@@ -3345,7 +3355,9 @@ async function syncTravelLoanToSmartFlow(travelId) {
         return {
           approvedAt: new Date().toISOString(),
           directorName: signers.director || DEFAULT_EXECUTIVE_SIGNERS.director,
+          directorTitle: signers.director_title || DEFAULT_EXECUTIVE_SIGNERS.director_title,
           deputyName: details.deputyName || signers.deputy_resources || DEFAULT_EXECUTIVE_SIGNERS.deputy_resources,
+          deputyTitle: signers.deputy_resources_title || DEFAULT_EXECUTIVE_SIGNERS.deputy_resources_title,
           financeHeadName: 'นางสาวดวงดาว ไชยเขียว'
         };
       })()

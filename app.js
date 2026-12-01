@@ -7969,11 +7969,23 @@ function populateHistoryFiscalYearDropdown() {
 
 const DEFAULT_EXECUTIVE_SIGNERS = {
   director: 'นายกเชษฐ์ กิ่งชนะ',
+  director_acting: false,
+  director_title: 'ผู้อำนวยการวิทยาลัยสารพัดช่างน่าน',
   deputy_academic: 'นายนิพนธ์ ร่องพืช',
+  deputy_academic_acting: false,
+  deputy_academic_title: 'รองผู้อำนวยการฝ่ายวิชาการ',
   deputy_student: 'นายวิทยา ปันโน',
+  deputy_student_acting: false,
+  deputy_student_title: 'รองผู้อำนวยการฝ่ายพัฒนากิจการนักเรียน นักศึกษา',
   deputy_strategy: 'นายนิพนธ์ ร่องพืช',
-  deputy_resources: 'นายจักรพงศ์ พรหมสกุลปัญญา'
+  deputy_strategy_acting: false,
+  deputy_strategy_title: 'รองผู้อำนวยการฝ่ายยุทธศาสตร์และแผนงาน',
+  deputy_resources: 'นายจักรพงศ์ พรหมสกุลปัญญา',
+  deputy_resources_acting: false,
+  deputy_resources_title: 'รองผู้อำนวยการฝ่ายบริหารทรัพยากร'
 };
+
+const EXEC_ROLE_KEYS = ['director', 'deputy_academic', 'deputy_student', 'deputy_strategy', 'deputy_resources'];
 
 function getExecutiveSigners() {
   let parsed = {};
@@ -7984,40 +7996,62 @@ function getExecutiveSigners() {
         : settings.executive_signers;
     } catch (_) { parsed = {}; }
   }
-  return {
-    director: (parsed && parsed.director) || DEFAULT_EXECUTIVE_SIGNERS.director,
-    deputy_academic: (parsed && parsed.deputy_academic) || DEFAULT_EXECUTIVE_SIGNERS.deputy_academic,
-    deputy_student: (parsed && parsed.deputy_student) || DEFAULT_EXECUTIVE_SIGNERS.deputy_student,
-    deputy_strategy: (parsed && parsed.deputy_strategy) || DEFAULT_EXECUTIVE_SIGNERS.deputy_strategy,
-    deputy_resources: (parsed && parsed.deputy_resources) || DEFAULT_EXECUTIVE_SIGNERS.deputy_resources
-  };
+  const out = {};
+  EXEC_ROLE_KEYS.forEach(k => {
+    out[k] = (parsed && parsed[k]) || DEFAULT_EXECUTIVE_SIGNERS[k];
+    out[k + '_acting'] = Boolean(parsed && parsed[k + '_acting']);
+    out[k + '_title'] = (parsed && parsed[k + '_title']) || DEFAULT_EXECUTIVE_SIGNERS[k + '_title'];
+  });
+  return out;
 }
+
+window.onToggleExecutiveActing = (roleKey) => {
+  const idPrefix = 'setting-exec-' + roleKey.replace(/_/g, '-');
+  const chk = document.getElementById(idPrefix + '-acting');
+  const titleInp = document.getElementById(idPrefix + '-title');
+  if (!chk || !titleInp) return;
+  const baseTitle = DEFAULT_EXECUTIVE_SIGNERS[roleKey + '_title'] || '';
+  const cur = titleInp.value.trim();
+  if (chk.checked) {
+    if (!cur || cur === baseTitle) {
+      titleInp.value = 'รักษาการในตำแหน่ง' + baseTitle;
+    } else if (!cur.startsWith('รักษาการ') && !cur.startsWith('รักษาราชการ')) {
+      titleInp.value = 'รักษาการในตำแหน่ง' + cur;
+    }
+  } else {
+    if (cur.startsWith('รักษาการในตำแหน่ง')) {
+      titleInp.value = cur.replace(/^รักษาการในตำแหน่ง/, '') || baseTitle;
+    } else if (!cur) {
+      titleInp.value = baseTitle;
+    }
+  }
+};
 
 function collectExecutiveSignersInputs() {
   const def = getExecutiveSigners();
-  return {
-    director: document.getElementById('setting-exec-director')?.value?.trim() || def.director,
-    deputy_academic: document.getElementById('setting-exec-deputy-academic')?.value?.trim() || def.deputy_academic,
-    deputy_student: document.getElementById('setting-exec-deputy-student')?.value?.trim() || def.deputy_student,
-    deputy_strategy: document.getElementById('setting-exec-deputy-strategy')?.value?.trim() || def.deputy_strategy,
-    deputy_resources: document.getElementById('setting-exec-deputy-resources')?.value?.trim() || def.deputy_resources
-  };
+  const out = {};
+  EXEC_ROLE_KEYS.forEach(k => {
+    const idPrefix = 'setting-exec-' + k.replace(/_/g, '-');
+    out[k] = document.getElementById(idPrefix)?.value?.trim() || def[k];
+    out[k + '_acting'] = Boolean(document.getElementById(idPrefix + '-acting')?.checked);
+    out[k + '_title'] = document.getElementById(idPrefix + '-title')?.value?.trim() || DEFAULT_EXECUTIVE_SIGNERS[k + '_title'];
+  });
+  return out;
 }
 
 function loadAdminSettingsPage() {
   renderFiscalYearsList();
 
   const execSigners = getExecutiveSigners();
-  const dirInp = document.getElementById('setting-exec-director');
-  const acaInp = document.getElementById('setting-exec-deputy-academic');
-  const stuInp = document.getElementById('setting-exec-deputy-student');
-  const strInp = document.getElementById('setting-exec-deputy-strategy');
-  const resInp = document.getElementById('setting-exec-deputy-resources');
-  if (dirInp) dirInp.value = execSigners.director;
-  if (acaInp) acaInp.value = execSigners.deputy_academic;
-  if (stuInp) stuInp.value = execSigners.deputy_student;
-  if (strInp) strInp.value = execSigners.deputy_strategy;
-  if (resInp) resInp.value = execSigners.deputy_resources;
+  EXEC_ROLE_KEYS.forEach(k => {
+    const idPrefix = 'setting-exec-' + k.replace(/_/g, '-');
+    const nameInp = document.getElementById(idPrefix);
+    const actChk = document.getElementById(idPrefix + '-acting');
+    const titleInp = document.getElementById(idPrefix + '-title');
+    if (nameInp) nameInp.value = execSigners[k];
+    if (actChk) actChk.checked = !!execSigners[k + '_acting'];
+    if (titleInp) titleInp.value = execSigners[k + '_title'];
+  });
 
   const select = document.getElementById('setting-default-fiscal-year');
   if (select) {
