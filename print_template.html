@@ -444,27 +444,32 @@
           fetch(`${API_BASE_URL}/api/leaves/${leaveId}`),
           fetch(`${API_BASE_URL}/api/settings`).catch(() => null)
         ]);
-        if (settingsRes && settingsRes.ok) {
-          try {
-            const sData = await settingsRes.json();
-            if (sData && sData.executive_signers) {
-              const signers = typeof sData.executive_signers === 'string' ? JSON.parse(sData.executive_signers) : sData.executive_signers;
-              const depResEl = document.getElementById('leave-deputy-resources-name');
-              const depResTitleEl = document.getElementById('leave-deputy-resources-title');
-              const dirEl = document.getElementById('approver-name');
-              const dirTitleEl = document.getElementById('leave-director-title');
-              if (depResEl && signers.deputy_resources) depResEl.textContent = signers.deputy_resources;
-              if (depResTitleEl && signers.deputy_resources_title) depResTitleEl.textContent = signers.deputy_resources_title;
-              if (dirEl && signers.director) dirEl.textContent = signers.director;
-              if (dirTitleEl && signers.director_title) dirTitleEl.textContent = signers.director_title;
-            }
-          } catch (_) {}
-        }
         if (!response.ok) {
           throw new Error('ไม่สามารถดึงข้อมูลใบลาได้');
         }
         
         const leave = await response.json();
+
+        if (settingsRes && settingsRes.ok) {
+          try {
+            const sData = await settingsRes.json();
+            if (sData && sData.executive_signers) {
+              const signers = typeof sData.executive_signers === 'string' ? JSON.parse(sData.executive_signers) : sData.executive_signers;
+              const effDate = (signers && signers.effective_date) || '2026-12-01';
+              const docDateAD = normalizeDateToAD(String(leave.requestDate || leave.startDate || '').substring(0, 10));
+              if (!docDateAD || docDateAD >= effDate) {
+                const depResEl = document.getElementById('leave-deputy-resources-name');
+                const depResTitleEl = document.getElementById('leave-deputy-resources-title');
+                const dirEl = document.getElementById('approver-name');
+                const dirTitleEl = document.getElementById('leave-director-title');
+                if (depResEl && signers.deputy_resources) depResEl.textContent = signers.deputy_resources;
+                if (depResTitleEl && signers.deputy_resources_title) depResTitleEl.textContent = signers.deputy_resources_title;
+                if (dirEl && signers.director) dirEl.textContent = signers.director;
+                if (dirTitleEl && signers.director_title) dirTitleEl.textContent = signers.director_title;
+              }
+            }
+          } catch (_) {}
+        }
         
         // Update document title for PDF file saving name
         if (leave.fullName) {

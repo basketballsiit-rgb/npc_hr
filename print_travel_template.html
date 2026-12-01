@@ -1143,13 +1143,26 @@
           deputy_resources: 'นายจักรพงศ์ พรหมสกุลปัญญา',
           deputy_resources_title: 'รองผู้อำนวยการฝ่ายบริหารทรัพยากร'
         };
+        const toADDateKey = (val) => {
+          if (!val) return '';
+          const m = String(val).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+          if (!m) return '';
+          let y = parseInt(m[1], 10);
+          if (y > 2400) y -= 543;
+          return `${y}-${m[2]}-${m[3]}`;
+        };
+        const travelDocDateAD = toADDateKey(details.docDate || t.startDate || t.createdAt);
+
         try {
           const sRes = await fetch(`${API_BASE_URL}/api/settings`);
           if (sRes.ok) {
             const sData = await sRes.json();
             if (sData && sData.executive_signers) {
               const parsed = typeof sData.executive_signers === 'string' ? JSON.parse(sData.executive_signers) : sData.executive_signers;
-              execSigners = { ...execSigners, ...parsed };
+              const effDate = (parsed && parsed.effective_date) || '2026-12-01';
+              if (!travelDocDateAD || travelDocDateAD >= effDate) {
+                execSigners = { ...execSigners, ...parsed };
+              }
             }
           }
         } catch (_) {}

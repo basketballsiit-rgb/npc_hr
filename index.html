@@ -1233,9 +1233,14 @@
             <h3 style="font-size:1.15rem; font-weight:600; color:var(--neutral-800); margin-bottom:8px; display:flex; align-items:center; gap:8px;">
               <span>👔</span> ตั้งค่าตำแหน่งผู้ลงนามผู้บริหาร (ใช้กับแบบฟอร์มสั่งพิมพ์ทุกระบบ)
             </h3>
-            <p style="font-size:0.9rem; color:#64748b; margin-bottom:16px;">
+            <p style="font-size:0.9rem; color:#64748b; margin-bottom:12px;">
               กำหนดชื่อ-สกุลผู้บริหารสำหรับนำไปแสดงในเอกสารใบลา หนังสือขออนุญาตไปราชการ ประมาณการค่าใช้จ่าย สัญญายืมเงิน และรายงานผลไปราชการทุกฉบับ
             </p>
+            <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:10px 14px; margin-bottom:16px;">
+              <label for="setting-exec-effective-date" style="font-size:0.86rem; font-weight:700; color:#1e40af; margin:0; white-space:nowrap;">📅 วันที่มีผลบังคับใช้ของชุดผู้ลงนามนี้:</label>
+              <input type="date" id="setting-exec-effective-date" class="form-input form-input-sm" value="2026-12-01" style="width:170px; padding:6px 10px; font-size:0.88rem; background:#fff;">
+              <span style="font-size:0.8rem; color:#1e3a8a;">(เอกสารเดิมที่มีวันที่ก่อนวันที่มีผลบังคับใช้ จะยังคงแสดงชื่อและตำแหน่งผู้ลงนามชุดเดิมโดยอัตโนมัติ)</span>
+            </div>
 
             <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:14px; margin-bottom:18px;">
               <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px;">
@@ -2851,7 +2856,7 @@
   </div>
 
   <!-- Load Custom JS logic -->
-  <script src="app.js?v=86.0"></script>
+  <script src="app.js?v=87.0"></script>
 
   <script>
     window.startKeycloakLogin = function(e) {

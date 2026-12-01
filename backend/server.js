@@ -2114,6 +2114,7 @@ const DEFAULT_TRAVEL_EXPENSE_RATES = {
 };
 
 const DEFAULT_EXECUTIVE_SIGNERS = {
+  effective_date: '2026-12-01',
   director: 'นายกเชษฐ์ กิ่งชนะ',
   director_acting: false,
   director_title: 'ผู้อำนวยการวิทยาลัยสารพัดช่างน่าน',
@@ -3349,7 +3350,11 @@ async function syncTravelLoanToSmartFlow(travelId) {
           const rawSigners = await getSettingValue('executive_signers');
           if (rawSigners) {
             const parsed = typeof rawSigners === 'string' ? JSON.parse(rawSigners) : rawSigners;
-            signers = { ...signers, ...parsed };
+            const effDate = (parsed && parsed.effective_date) || '2026-12-01';
+            const docDateAD = normalizeDateToAD(String(details.docDate || travel.startDate || '').substring(0, 10));
+            if (!docDateAD || docDateAD >= effDate) {
+              signers = { ...signers, ...parsed };
+            }
           }
         } catch (_) {}
         return {

@@ -445,38 +445,6 @@
           fetch(`${API_BASE_URL}/api/travel-report?reportId=${reportId}`),
           fetch(`${API_BASE_URL}/api/settings`).catch(() => null)
         ]);
-        if (settingsRes && settingsRes.ok) {
-          try {
-            const sData = await settingsRes.json();
-            if (sData && sData.executive_signers) {
-              const signers = typeof sData.executive_signers === 'string' ? JSON.parse(sData.executive_signers) : sData.executive_signers;
-              if (signers.deputy_academic) DEPUTIES.academic.name = signers.deputy_academic;
-              if (signers.deputy_academic_title) DEPUTIES.academic.title = signers.deputy_academic_title;
-              if (signers.deputy_strategy) DEPUTIES.strategy.name = signers.deputy_strategy;
-              if (signers.deputy_strategy_title) DEPUTIES.strategy.title = signers.deputy_strategy_title;
-              if (signers.deputy_resources) DEPUTIES.resources.name = signers.deputy_resources;
-              if (signers.deputy_resources_title) DEPUTIES.resources.title = signers.deputy_resources_title;
-              if (signers.deputy_student) DEPUTIES.student.name = signers.deputy_student;
-              if (signers.deputy_student_title) DEPUTIES.student.title = signers.deputy_student_title;
-              const rDirEl = document.getElementById('report-director-name');
-              const rDirTitleEl = document.getElementById('report-director-title');
-              if (rDirEl && signers.director) rDirEl.textContent = signers.director;
-              if (rDirTitleEl && signers.director_title) rDirTitleEl.textContent = signers.director_title;
-              const rDepSel = document.getElementById('deputy-select');
-              if (rDepSel) {
-                const labels = {
-                  academic: `${signers.deputy_academic_acting ? 'รักษาการ' : ''}รองฝ่ายวิชาการ (${DEPUTIES.academic.name})`,
-                  strategy: `${signers.deputy_strategy_acting ? 'รักษาการ' : ''}รองฝ่ายยุทธศาสตร์และแผนงาน (${DEPUTIES.strategy.name})`,
-                  resources: `${signers.deputy_resources_acting ? 'รักษาการ' : ''}รองฝ่ายบริหารทรัพยากร (${DEPUTIES.resources.name})`,
-                  student: `${signers.deputy_student_acting ? 'รักษาการ' : ''}รองฝ่ายพัฒนากิจการนักเรียน นักศึกษา (${DEPUTIES.student.name})`
-                };
-                Array.from(rDepSel.options).forEach(opt => {
-                  if (labels[opt.value]) opt.textContent = labels[opt.value];
-                });
-              }
-            }
-          } catch (_) {}
-        }
         if (!response.ok) {
           throw new Error('ไม่สามารถดึงข้อมูลรายงานการไปราชการได้');
         }
@@ -487,6 +455,45 @@
         }
         
         const report = reports[0];
+
+        if (settingsRes && settingsRes.ok) {
+          try {
+            const sData = await settingsRes.json();
+            if (sData && sData.executive_signers) {
+              const signers = typeof sData.executive_signers === 'string' ? JSON.parse(sData.executive_signers) : sData.executive_signers;
+              const effDate = (signers && signers.effective_date) || '2026-12-01';
+              const rawD = String(report.startDate || report.createdAt || '').substring(0, 10);
+              const dm = rawD.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+              const reportDateAD = dm ? `${parseInt(dm[1], 10) > 2400 ? parseInt(dm[1], 10) - 543 : parseInt(dm[1], 10)}-${dm[2]}-${dm[3]}` : '';
+              if (!reportDateAD || reportDateAD >= effDate) {
+                if (signers.deputy_academic) DEPUTIES.academic.name = signers.deputy_academic;
+                if (signers.deputy_academic_title) DEPUTIES.academic.title = signers.deputy_academic_title;
+                if (signers.deputy_strategy) DEPUTIES.strategy.name = signers.deputy_strategy;
+                if (signers.deputy_strategy_title) DEPUTIES.strategy.title = signers.deputy_strategy_title;
+                if (signers.deputy_resources) DEPUTIES.resources.name = signers.deputy_resources;
+                if (signers.deputy_resources_title) DEPUTIES.resources.title = signers.deputy_resources_title;
+                if (signers.deputy_student) DEPUTIES.student.name = signers.deputy_student;
+                if (signers.deputy_student_title) DEPUTIES.student.title = signers.deputy_student_title;
+                const rDirEl = document.getElementById('report-director-name');
+                const rDirTitleEl = document.getElementById('report-director-title');
+                if (rDirEl && signers.director) rDirEl.textContent = signers.director;
+                if (rDirTitleEl && signers.director_title) rDirTitleEl.textContent = signers.director_title;
+                const rDepSel = document.getElementById('deputy-select');
+                if (rDepSel) {
+                  const labels = {
+                    academic: `${signers.deputy_academic_acting ? 'รักษาการ' : ''}รองฝ่ายวิชาการ (${DEPUTIES.academic.name})`,
+                    strategy: `${signers.deputy_strategy_acting ? 'รักษาการ' : ''}รองฝ่ายยุทธศาสตร์และแผนงาน (${DEPUTIES.strategy.name})`,
+                    resources: `${signers.deputy_resources_acting ? 'รักษาการ' : ''}รองฝ่ายบริหารทรัพยากร (${DEPUTIES.resources.name})`,
+                    student: `${signers.deputy_student_acting ? 'รักษาการ' : ''}รองฝ่ายพัฒนากิจการนักเรียน นักศึกษา (${DEPUTIES.student.name})`
+                  };
+                  Array.from(rDepSel.options).forEach(opt => {
+                    if (labels[opt.value]) opt.textContent = labels[opt.value];
+                  });
+                }
+              }
+            }
+          } catch (_) {}
+        }
         
         // Update document title
         document.title = `รายงานผลการไปราชการ_${report.fullName}`;

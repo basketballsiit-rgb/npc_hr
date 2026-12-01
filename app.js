@@ -7996,7 +7996,9 @@ function getExecutiveSigners() {
         : settings.executive_signers;
     } catch (_) { parsed = {}; }
   }
-  const out = {};
+  const out = {
+    effective_date: (parsed && parsed.effective_date) || DEFAULT_EXECUTIVE_SIGNERS.effective_date
+  };
   EXEC_ROLE_KEYS.forEach(k => {
     out[k] = (parsed && parsed[k]) || DEFAULT_EXECUTIVE_SIGNERS[k];
     out[k + '_acting'] = Boolean(parsed && parsed[k + '_acting']);
@@ -8029,7 +8031,9 @@ window.onToggleExecutiveActing = (roleKey) => {
 
 function collectExecutiveSignersInputs() {
   const def = getExecutiveSigners();
-  const out = {};
+  const out = {
+    effective_date: document.getElementById('setting-exec-effective-date')?.value || def.effective_date || '2026-12-01'
+  };
   EXEC_ROLE_KEYS.forEach(k => {
     const idPrefix = 'setting-exec-' + k.replace(/_/g, '-');
     out[k] = document.getElementById(idPrefix)?.value?.trim() || def[k];
@@ -8043,6 +8047,8 @@ function loadAdminSettingsPage() {
   renderFiscalYearsList();
 
   const execSigners = getExecutiveSigners();
+  const effDateInp = document.getElementById('setting-exec-effective-date');
+  if (effDateInp) effDateInp.value = execSigners.effective_date || '2026-12-01';
   EXEC_ROLE_KEYS.forEach(k => {
     const idPrefix = 'setting-exec-' + k.replace(/_/g, '-');
     const nameInp = document.getElementById(idPrefix);
