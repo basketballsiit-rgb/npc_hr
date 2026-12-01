@@ -988,7 +988,10 @@ app.post('/api/leaves', async (req, res) => {
     const leaveId = crypto.randomUUID();
     const signatureUrl = saveSignature(leaveData.signatureDataUrl, `sig_${leaveId}`);
     
-    const requestDate = normalizeDateToAD(leaveData.requestDate || new Date().toISOString().split('T')[0]);
+    const todayThai = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
+    const requestDate = (leaveData.submittedByAdmin && leaveData.requestDate)
+      ? normalizeDateToAD(leaveData.requestDate)
+      : todayThai;
     const startDate = normalizeDateToAD(leaveData.startDate);
     const endDate = normalizeDateToAD(leaveData.endDate);
     const lastLeaveStartDate = normalizeDateToAD(leaveData.lastLeaveStartDate) || null;

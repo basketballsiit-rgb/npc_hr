@@ -1159,7 +1159,11 @@ async function prepareLeaveForm() {
   
   // Prefill School Name and Details for applicant
   document.getElementById('form-school-name').value = settings.schoolName || 'วิทยาลัยสารพัดช่างน่าน';
-  document.getElementById('form-request-date').value = new Date().toISOString().split('T')[0];
+  const reqDateInp = document.getElementById('form-request-date');
+  if (reqDateInp) {
+    reqDateInp.value = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
+    reqDateInp.readOnly = !(currentUser && currentUser.role === 'admin');
+  }
   document.getElementById('form-user-name').value = applicant.fullName;
   document.getElementById('form-user-position').value = applicant.position || '-';
 
