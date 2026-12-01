@@ -455,7 +455,7 @@
               <td style="width: 50%;"></td>
               <td style="width: 50%; text-align: center;">
                 <div>ลงชื่อ .......................................................</div>
-                <div style="margin-top: 4px;">( นายจักรพงศ์ พรหมสกุลปัญญา )</div>
+                <div style="margin-top: 4px;">( <span id="memo-deputy-resources-name">นายจักรพงศ์ พรหมสกุลปัญญา</span> )</div>
                 <div style="margin-top: 4px;">รองผู้อำนวยการฝ่ายบริหารทรัพยากร</div>
               </td>
             </tr>
@@ -475,7 +475,7 @@
               <td style="width: 50%;"></td>
               <td style="width: 50%; text-align: center;">
                 <div>ลงชื่อ .......................................................</div>
-                <div style="margin-top: 4px;">( นายกเชษฐ์ กิ่งชนะ )</div>
+                <div style="margin-top: 4px;">( <span id="memo-director-name">นายกเชษฐ์ กิ่งชนะ</span> )</div>
                 <div style="margin-top: 4px;">ผู้อำนวยการวิทยาลัยสารพัดช่างน่าน</div>
               </td>
             </tr>
@@ -558,7 +558,7 @@
                 </td>
                 <td style="width: 50%; text-align: center; vertical-align: top; padding: 2px 0;">
                   <div>ลงชื่อ............................................</div>
-                  <div style="margin-top: 2px;">(นายจักรพงศ์ พรหมสกุลปัญญา)</div>
+                  <div style="margin-top: 2px;">(<span id="loan-deputy-resources-name">นายจักรพงศ์ พรหมสกุลปัญญา</span>)</div>
                   <div style="margin-top: 1px; font-size: 14pt; color: #475569; line-height: 1.1;">รองผู้อำนวยการฝ่ายบริหารทรัพยากร</div>
                 </td>
               </tr>
@@ -580,7 +580,7 @@
                 <td style="width: 45%;"></td>
                 <td style="width: 55%; text-align: center; vertical-align: top; padding: 2px 0;">
                   <div>ลงชื่อผู้อนุมัติ............................................</div>
-                  <div style="margin-top: 2px; font-weight: bold;">(นายกเชษฐ์ กิ่งชนะ)</div>
+                  <div style="margin-top: 2px; font-weight: bold;">(<span id="loan-director-name">นายกเชษฐ์ กิ่งชนะ</span>)</div>
                   <div style="margin-top: 1px; font-size: 14pt; color: #475569;">ผู้อำนวยการวิทยาลัยสารพัดช่างน่าน</div>
                 </td>
               </tr>
@@ -1131,29 +1131,66 @@
         document.getElementById('memo-requester-full').textContent = t.fullName;
         document.getElementById('memo-requester-pos-full').textContent = reqPos;
         
+        let execSigners = {
+          director: 'นายกเชษฐ์ กิ่งชนะ',
+          deputy_academic: 'นายนิพนธ์ ร่องพืช',
+          deputy_student: 'นายวิทยา ปันโน',
+          deputy_strategy: 'นายนิพนธ์ ร่องพืช',
+          deputy_resources: 'นายจักรพงศ์ พรหมสกุลปัญญา'
+        };
+        try {
+          const sRes = await fetch(`${API_BASE_URL}/api/settings`);
+          if (sRes.ok) {
+            const sData = await sRes.json();
+            if (sData && sData.executive_signers) {
+              const parsed = typeof sData.executive_signers === 'string' ? JSON.parse(sData.executive_signers) : sData.executive_signers;
+              execSigners = { ...execSigners, ...parsed };
+            }
+          }
+        } catch (_) {}
+
+        const setTextById = (id, val) => { const el = document.getElementById(id); if (el && val) el.textContent = val; };
+        setTextById('memo-deputy-resources-name', execSigners.deputy_resources);
+        setTextById('memo-director-name', execSigners.director);
+        setTextById('loan-deputy-resources-name', execSigners.deputy_resources);
+        setTextById('loan-director-name', execSigners.director);
+
         // Deputy department signature configuration map
         const DEPUTIES = {
           academic: {
             dept: 'วิชาการ',
-            name: 'นายนิพนธ์ ร่องพืช',
+            name: execSigners.deputy_academic,
             sig: 'วิชาการ'
           },
           strategy: {
             dept: 'ยุทธศาสตร์และแผนงาน',
-            name: 'นายนิพนธ์ ร่องพืช',
+            name: execSigners.deputy_strategy,
             sig: 'ยุทธศาสตร์และแผนงาน'
           },
           resources: {
             dept: 'บริหารทรัพยากร',
-            name: 'นายจักรพงศ์ พรหมสกุลปัญญา',
+            name: execSigners.deputy_resources,
             sig: 'บริหารทรัพยากร'
           },
           student: {
             dept: 'พัฒนากิจการนักเรียน นักศึกษา',
-            name: 'นายวิทยา ปันโน',
+            name: execSigners.deputy_student,
             sig: 'พัฒนากิจการนักเรียน นักศึกษา'
           }
         };
+
+        const depSelEl = document.getElementById('deputy-select');
+        if (depSelEl) {
+          const optLabels = {
+            academic: `รองฝ่ายวิชาการ (${execSigners.deputy_academic})`,
+            strategy: `รองฝ่ายยุทธศาสตร์และแผนงาน (${execSigners.deputy_strategy})`,
+            resources: `รองฝ่ายบริหารทรัพยากร (${execSigners.deputy_resources})`,
+            student: `รองฝ่ายพัฒนากิจการนักเรียน นักศึกษา (${execSigners.deputy_student})`
+          };
+          Array.from(depSelEl.options).forEach(opt => {
+            if (optLabels[opt.value]) opt.textContent = optLabels[opt.value];
+          });
+        }
 
         window.updateDeputySignature = function(key) {
           const dep = DEPUTIES[key];

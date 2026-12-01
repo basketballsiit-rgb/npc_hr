@@ -324,7 +324,7 @@
           <div>ความเห็น ..................................................................................</div>
           <div style="margin-top: 15px; text-align: center;">
             <div>(ลงชื่อ) .......................................................</div>
-            <div>( นายจักรพงศ์ พรหมสกุลปัญญา )</div>
+            <div>( <span id="leave-deputy-resources-name">นายจักรพงศ์ พรหมสกุลปัญญา</span> )</div>
             <div>รองผู้อำนวยการฝ่ายบริหารทรัพยากร</div>
           </div>
         </div>
@@ -439,8 +439,23 @@
       }
 
       try {
-        // Fetch leave data from Node.js backend
-        const response = await fetch(`${API_BASE_URL}/api/leaves/${leaveId}`);
+        // Fetch leave data & executive signers settings from Node.js backend
+        const [response, settingsRes] = await Promise.all([
+          fetch(`${API_BASE_URL}/api/leaves/${leaveId}`),
+          fetch(`${API_BASE_URL}/api/settings`).catch(() => null)
+        ]);
+        if (settingsRes && settingsRes.ok) {
+          try {
+            const sData = await settingsRes.json();
+            if (sData && sData.executive_signers) {
+              const signers = typeof sData.executive_signers === 'string' ? JSON.parse(sData.executive_signers) : sData.executive_signers;
+              const depResEl = document.getElementById('leave-deputy-resources-name');
+              const dirEl = document.getElementById('approver-name');
+              if (depResEl && signers.deputy_resources) depResEl.textContent = signers.deputy_resources;
+              if (dirEl && signers.director) dirEl.textContent = signers.director;
+            }
+          } catch (_) {}
+        }
         if (!response.ok) {
           throw new Error('ไม่สามารถดึงข้อมูลใบลาได้');
         }

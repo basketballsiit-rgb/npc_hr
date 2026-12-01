@@ -1227,6 +1227,43 @@
               <button onclick="saveAdminSettings()" class="btn btn-primary" style="width:100%; padding:12px; font-size:0.95rem; font-weight:600;">💾 บันทึกการตั้งค่า</button>
             </div>
           </div>
+
+          <!-- Card 4: Executive Signers Settings -->
+          <div class="glass-card" style="grid-column: 1 / -1; margin-top: 12px;">
+            <h3 style="font-size:1.15rem; font-weight:600; color:var(--neutral-800); margin-bottom:8px; display:flex; align-items:center; gap:8px;">
+              <span>👔</span> ตั้งค่าตำแหน่งผู้ลงนามผู้บริหาร (ใช้กับแบบฟอร์มสั่งพิมพ์ทุกระบบ)
+            </h3>
+            <p style="font-size:0.9rem; color:#64748b; margin-bottom:16px;">
+              กำหนดชื่อ-สกุลผู้บริหารสำหรับนำไปแสดงในเอกสารใบลา หนังสือขออนุญาตไปราชการ ประมาณการค่าใช้จ่าย สัญญายืมเงิน และรายงานผลไปราชการทุกฉบับ
+            </p>
+
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:14px; margin-bottom:18px;">
+              <div>
+                <label for="setting-exec-director" style="display:block; font-size:0.85rem; font-weight:600; color:#334155; margin-bottom:5px;">1. ผู้อำนวยการ</label>
+                <input type="text" id="setting-exec-director" class="form-input" placeholder="เช่น นายกเชษฐ์ กิ่งชนะ" style="padding:9px 12px; font-size:0.92rem;">
+              </div>
+              <div>
+                <label for="setting-exec-deputy-academic" style="display:block; font-size:0.85rem; font-weight:600; color:#334155; margin-bottom:5px;">2. รองผู้อำนวยการฝ่ายวิชาการ</label>
+                <input type="text" id="setting-exec-deputy-academic" class="form-input" placeholder="เช่น นายนิพนธ์ ร่องพืช" style="padding:9px 12px; font-size:0.92rem;">
+              </div>
+              <div>
+                <label for="setting-exec-deputy-student" style="display:block; font-size:0.85rem; font-weight:600; color:#334155; margin-bottom:5px;">3. รองผู้อำนวยการฝ่ายกิจการนักเรียนนักศึกษา</label>
+                <input type="text" id="setting-exec-deputy-student" class="form-input" placeholder="เช่น นายวิทยา ปันโน" style="padding:9px 12px; font-size:0.92rem;">
+              </div>
+              <div>
+                <label for="setting-exec-deputy-strategy" style="display:block; font-size:0.85rem; font-weight:600; color:#334155; margin-bottom:5px;">4. รองผู้อำนวยการฝ่ายยุทธศาสตร์และแผนงาน</label>
+                <input type="text" id="setting-exec-deputy-strategy" class="form-input" placeholder="เช่น นายนิพนธ์ ร่องพืช" style="padding:9px 12px; font-size:0.92rem;">
+              </div>
+              <div>
+                <label for="setting-exec-deputy-resources" style="display:block; font-size:0.85rem; font-weight:600; color:#334155; margin-bottom:5px;">5. รองผู้อำนวยการฝ่ายบริหารทรัพยากร</label>
+                <input type="text" id="setting-exec-deputy-resources" class="form-input" placeholder="เช่น นายจักรพงศ์ พรหมสกุลปัญญา" style="padding:9px 12px; font-size:0.92rem;">
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end;">
+              <button onclick="saveExecutiveSigners()" class="btn btn-primary" style="padding:10px 22px; font-size:0.92rem; font-weight:600;">💾 บันทึกผู้ลงนามผู้บริหาร</button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -2780,7 +2817,7 @@
   </div>
 
   <!-- Load Custom JS logic -->
-  <script src="app.js?v=84.0"></script>
+  <script src="app.js?v=85.0"></script>
 
   <script>
     window.startKeycloakLogin = function(e) {

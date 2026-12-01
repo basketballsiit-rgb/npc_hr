@@ -358,7 +358,7 @@
             <td style="width: 45%;"></td>
             <td style="text-align: center; width: 55%;">
               <div>ลงชื่อ .......................................................</div>
-              <div style="margin-top: 2px;">( <span class="bold">นายกเชษฐ์ กิ่งชนะ</span> )</div>
+              <div style="margin-top: 2px;">( <span id="report-director-name" class="bold">นายกเชษฐ์ กิ่งชนะ</span> )</div>
               <div style="margin-top: 2px;">ผู้อำนวยการวิทยาลัยสารพัดช่างน่าน</div>
             </td>
           </tr>
@@ -436,7 +436,36 @@
       }
 
       try {
-        const response = await fetch(`${API_BASE_URL}/api/travel-report?reportId=${reportId}`);
+        const [response, settingsRes] = await Promise.all([
+          fetch(`${API_BASE_URL}/api/travel-report?reportId=${reportId}`),
+          fetch(`${API_BASE_URL}/api/settings`).catch(() => null)
+        ]);
+        if (settingsRes && settingsRes.ok) {
+          try {
+            const sData = await settingsRes.json();
+            if (sData && sData.executive_signers) {
+              const signers = typeof sData.executive_signers === 'string' ? JSON.parse(sData.executive_signers) : sData.executive_signers;
+              if (signers.deputy_academic) DEPUTIES.academic.name = signers.deputy_academic;
+              if (signers.deputy_strategy) DEPUTIES.strategy.name = signers.deputy_strategy;
+              if (signers.deputy_resources) DEPUTIES.resources.name = signers.deputy_resources;
+              if (signers.deputy_student) DEPUTIES.student.name = signers.deputy_student;
+              const rDirEl = document.getElementById('report-director-name');
+              if (rDirEl && signers.director) rDirEl.textContent = signers.director;
+              const rDepSel = document.getElementById('deputy-select');
+              if (rDepSel) {
+                const labels = {
+                  academic: `รองฝ่ายวิชาการ (${DEPUTIES.academic.name})`,
+                  strategy: `รองฝ่ายยุทธศาสตร์และแผนงาน (${DEPUTIES.strategy.name})`,
+                  resources: `รองฝ่ายบริหารทรัพยากร (${DEPUTIES.resources.name})`,
+                  student: `รองฝ่ายพัฒนากิจการนักเรียน นักศึกษา (${DEPUTIES.student.name})`
+                };
+                Array.from(rDepSel.options).forEach(opt => {
+                  if (labels[opt.value]) opt.textContent = labels[opt.value];
+                });
+              }
+            }
+          } catch (_) {}
+        }
         if (!response.ok) {
           throw new Error('ไม่สามารถดึงข้อมูลรายงานการไปราชการได้');
         }

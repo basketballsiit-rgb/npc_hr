@@ -7967,8 +7967,57 @@ function populateHistoryFiscalYearDropdown() {
   }
 }
 
+const DEFAULT_EXECUTIVE_SIGNERS = {
+  director: 'นายกเชษฐ์ กิ่งชนะ',
+  deputy_academic: 'นายนิพนธ์ ร่องพืช',
+  deputy_student: 'นายวิทยา ปันโน',
+  deputy_strategy: 'นายนิพนธ์ ร่องพืช',
+  deputy_resources: 'นายจักรพงศ์ พรหมสกุลปัญญา'
+};
+
+function getExecutiveSigners() {
+  let parsed = {};
+  if (settings && settings.executive_signers) {
+    try {
+      parsed = typeof settings.executive_signers === 'string'
+        ? JSON.parse(settings.executive_signers)
+        : settings.executive_signers;
+    } catch (_) { parsed = {}; }
+  }
+  return {
+    director: (parsed && parsed.director) || DEFAULT_EXECUTIVE_SIGNERS.director,
+    deputy_academic: (parsed && parsed.deputy_academic) || DEFAULT_EXECUTIVE_SIGNERS.deputy_academic,
+    deputy_student: (parsed && parsed.deputy_student) || DEFAULT_EXECUTIVE_SIGNERS.deputy_student,
+    deputy_strategy: (parsed && parsed.deputy_strategy) || DEFAULT_EXECUTIVE_SIGNERS.deputy_strategy,
+    deputy_resources: (parsed && parsed.deputy_resources) || DEFAULT_EXECUTIVE_SIGNERS.deputy_resources
+  };
+}
+
+function collectExecutiveSignersInputs() {
+  const def = getExecutiveSigners();
+  return {
+    director: document.getElementById('setting-exec-director')?.value?.trim() || def.director,
+    deputy_academic: document.getElementById('setting-exec-deputy-academic')?.value?.trim() || def.deputy_academic,
+    deputy_student: document.getElementById('setting-exec-deputy-student')?.value?.trim() || def.deputy_student,
+    deputy_strategy: document.getElementById('setting-exec-deputy-strategy')?.value?.trim() || def.deputy_strategy,
+    deputy_resources: document.getElementById('setting-exec-deputy-resources')?.value?.trim() || def.deputy_resources
+  };
+}
+
 function loadAdminSettingsPage() {
   renderFiscalYearsList();
+
+  const execSigners = getExecutiveSigners();
+  const dirInp = document.getElementById('setting-exec-director');
+  const acaInp = document.getElementById('setting-exec-deputy-academic');
+  const stuInp = document.getElementById('setting-exec-deputy-student');
+  const strInp = document.getElementById('setting-exec-deputy-strategy');
+  const resInp = document.getElementById('setting-exec-deputy-resources');
+  if (dirInp) dirInp.value = execSigners.director;
+  if (acaInp) acaInp.value = execSigners.deputy_academic;
+  if (stuInp) stuInp.value = execSigners.deputy_student;
+  if (strInp) strInp.value = execSigners.deputy_strategy;
+  if (resInp) resInp.value = execSigners.deputy_resources;
 
   const select = document.getElementById('setting-default-fiscal-year');
   if (select) {
@@ -8090,7 +8139,8 @@ async function saveAdminSettings() {
       },
       body: JSON.stringify({
         fiscal_years: (settings && settings.fiscal_years) || '',
-        default_fiscal_year: (settings && settings.default_fiscal_year) || ''
+        default_fiscal_year: (settings && settings.default_fiscal_year) || '',
+        executive_signers: JSON.stringify(collectExecutiveSignersInputs())
       })
     });
     const d = await res.json();
@@ -8121,7 +8171,33 @@ window.loadAdminSettingsPage = loadAdminSettingsPage;
 window.renderFiscalYearsList = renderFiscalYearsList;
 window.addFiscalYearSetting = addFiscalYearSetting;
 window.removeFiscalYearSetting = removeFiscalYearSetting;
+async function saveExecutiveSigners() {
+  const payloadSigners = collectExecutiveSignersInputs();
+  showLoading('กำลังบันทึกข้อมูลผู้ลงนามผู้บริหาร...');
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/settings`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ executive_signers: JSON.stringify(payloadSigners) })
+    });
+    const d = await res.json();
+    Swal.close();
+    if (d && d.success) {
+      const setRes = await fetch(`${API_BASE_URL}/api/settings`);
+      if (setRes.ok) settings = await setRes.json();
+      loadAdminSettingsPage();
+      Swal.fire({ icon: 'success', title: 'บันทึกสำเร็จ', text: 'อัปเดตข้อมูลผู้ลงนามผู้บริหารสำหรับแบบฟอร์มสั่งพิมพ์ทุกระบบแล้ว' });
+    } else {
+      showError((d && d.message) || 'บันทึกไม่สำเร็จ');
+    }
+  } catch (err) {
+    Swal.close();
+    showError('เกิดข้อผิดพลาด: ' + err.message);
+  }
+}
+
 window.saveAdminSettings = saveAdminSettings;
+window.saveExecutiveSigners = saveExecutiveSigners;
 
 // ============================================================
 // ADMIN SETTINGS: TRAVEL ALLOWANCE & LODGING RATES BY POSITION

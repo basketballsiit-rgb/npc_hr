@@ -2113,6 +2113,14 @@ const DEFAULT_TRAVEL_EXPENSE_RATES = {
   staff: { label: 'เจ้าหน้าที่', allowanceRate: 240, lodgingLumpSum: 800, lodgingActualMax: 1500 }
 };
 
+const DEFAULT_EXECUTIVE_SIGNERS = {
+  director: 'นายกเชษฐ์ กิ่งชนะ',
+  deputy_academic: 'นายนิพนธ์ ร่องพืช',
+  deputy_student: 'นายวิทยา ปันโน',
+  deputy_strategy: 'นายนิพนธ์ ร่องพืช',
+  deputy_resources: 'นายจักรพงศ์ พรหมสกุลปัญญา'
+};
+
 // 5. Settings Routes
 app.get('/api/settings', async (req, res) => {
   try {
@@ -2124,6 +2132,9 @@ app.get('/api/settings', async (req, res) => {
     }
     if (!settingsObj.personal_car_rate_per_km) {
       settingsObj.personal_car_rate_per_km = '4';
+    }
+    if (!settingsObj.executive_signers) {
+      settingsObj.executive_signers = JSON.stringify(DEFAULT_EXECUTIVE_SIGNERS);
     }
     res.json(settingsObj);
   } catch (err) {
@@ -3322,12 +3333,22 @@ async function syncTravelLoanToSmartFlow(travelId) {
                           parseFloat(details.loan?.other || details.otherCost || 0)) || parseFloat(details.loan?.loanAmount || travel.budget || 0),
         thaiBahtText: details.loan?.thaiBathText || ''
       },
-      approvalInfo: {
-        approvedAt: new Date().toISOString(),
-        directorName: 'นายกเชษฐ์ กิ่งชนะ',
-        deputyName: details.deputyName || 'นายจักรพงศ์ พรหมสกุลปัญญา',
-        financeHeadName: 'นางสาวดวงดาว ไชยเขียว'
-      }
+      approvalInfo: await (async () => {
+        let signers = { ...DEFAULT_EXECUTIVE_SIGNERS };
+        try {
+          const rawSigners = await getSettingValue('executive_signers');
+          if (rawSigners) {
+            const parsed = typeof rawSigners === 'string' ? JSON.parse(rawSigners) : rawSigners;
+            signers = { ...signers, ...parsed };
+          }
+        } catch (_) {}
+        return {
+          approvedAt: new Date().toISOString(),
+          directorName: signers.director || DEFAULT_EXECUTIVE_SIGNERS.director,
+          deputyName: details.deputyName || signers.deputy_resources || DEFAULT_EXECUTIVE_SIGNERS.deputy_resources,
+          financeHeadName: 'นางสาวดวงดาว ไชยเขียว'
+        };
+      })()
     };
 
     const targetUrl = `${SMARTFLOW_API_URL}/travel-loans`;
