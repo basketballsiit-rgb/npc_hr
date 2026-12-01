@@ -4169,6 +4169,10 @@ process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 
 async function repairZeroDaysLeaves() {
   try {
+    // Repair mistaken future requestDate on leave c945a117-66b7-425a-9ab3-afe525a19ef5 (submitted 2026-11-30)
+    await db.query(
+      "UPDATE leave_data SET requestDate = '2026-11-30' WHERE leaveId = 'c945a117-66b7-425a-9ab3-afe525a19ef5' AND requestDate = '2026-12-04'"
+    );
     const [rows] = await db.query('SELECT leaveId, startDate, endDate, leaveType, totalDays FROM leave_data WHERE totalDays = 0 OR totalDays IS NULL');
     if (rows && rows.length > 0) {
       console.log(`Found ${rows.length} leave records with 0 totalDays. Repairing...`);
