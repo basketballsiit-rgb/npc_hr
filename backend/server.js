@@ -2146,6 +2146,11 @@ app.get('/api/settings', async (req, res) => {
     }
     if (!settingsObj.executive_signers) {
       settingsObj.executive_signers = JSON.stringify(DEFAULT_EXECUTIVE_SIGNERS);
+    } else {
+      try {
+        const parsedSigners = JSON.parse(settingsObj.executive_signers);
+        settingsObj.executive_signers = JSON.stringify({ ...DEFAULT_EXECUTIVE_SIGNERS, ...parsedSigners });
+      } catch (_) {}
     }
     res.json(settingsObj);
   } catch (err) {
