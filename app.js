@@ -2688,7 +2688,7 @@ window.renderDashboardDetailTable = (tabName) => {
     tbody.innerHTML = rows.map(r => {
       const budget = parseFloat(r.budget) || 0;
       const cleared = parseFloat(r.clearedSpent) || 0;
-      const hasClear = parseInt(r.clearanceCount, 10) > 0;
+      const hasClear = parseInt(r.clearanceCount, 10) > 0 && r.status !== 'ส่งกลับแก้ไข';
       const budgetHtml = budget > 0
         ? `<strong>${budget.toLocaleString('th-TH')}</strong><br><small style="color:${hasClear ? '#0d9488' : '#d97706'};">${hasClear ? `เคลียร์แล้ว ${cleared.toLocaleString('th-TH')}` : 'ยังไม่เคลียร์'}</small>`
         : '<span style="color:#94a3b8;">ไม่เบิก/ไม่ยืม</span>';
@@ -6236,10 +6236,8 @@ async function loadTravelHistory() {
       const clCount = parseInt(t.clearanceCount, 10) || 0;
       let clearanceBtn = '';
       if (hasLoanAmt && t.status !== 'ไม่อนุมัติ') {
-        if (clCount === 0) {
+        if (clCount === 0 || t.status === 'ส่งกลับแก้ไข' || t.clearanceStatus === 'ส่งกลับแก้ไข' || t.clearanceStatus === 'ปฏิเสธ') {
           clearanceBtn = `<button class="btn btn-primary btn-xs" onclick="goToTravelClearance('${t.travelId}', ${loanAmtVal})" style="padding:3px 8px; font-size:10px; background:#0d9488; border-color:#0d9488; display:inline-flex; align-items:center; gap:2px; font-weight:600;">💰 เคลียร์เงินยืม</button>`;
-        } else if (t.clearanceStatus === 'ปฏิเสธ' || t.clearanceStatus === 'ส่งกลับแก้ไข') {
-          clearanceBtn = `<button class="btn btn-primary btn-xs" onclick="goToTravelClearance('${t.travelId}', ${loanAmtVal})" style="padding:3px 8px; font-size:10px; background:#d97706; border-color:#d97706; display:inline-flex; align-items:center; gap:2px; font-weight:600;">✏️ แก้ไขเคลียร์เงิน</button>`;
         } else if (t.clearanceStatus === 'อนุมัติแล้ว') {
           clearanceBtn = `<span class="badge" style="font-size:10px; padding:2px 6px; background:#d1fae5; color:#065f46; border-radius:4px;">✅ เคลียร์เงินแล้ว</span>`;
         } else {
@@ -8029,7 +8027,7 @@ async function loadTravelReportsHistory() {
             <div style="margin-top:6px; display:flex; flex-direction:column; gap:4px; align-items:center;">
               <span class="badge" style="background:#f59e0b; color:white; font-size:10px; padding:2px 6px; border-radius:4px;">✏️ รอแก้ไขเคลียร์เงิน</span>
               <div style="display:flex; gap:4px; flex-wrap:wrap; justify-content:center;">
-                <button type="button" class="btn btn-primary btn-xs" onclick="openClearanceModal('${r.reportId}', '${r.travelId}', ${originalBudget})" style="background:#d97706; border-color:#d97706; display:inline-flex; align-items:center; gap:4px; padding:3px 8px;">✏️ แก้ไขเคลียร์เงิน</button>
+                <button type="button" class="btn btn-primary btn-xs" onclick="openClearanceModal('${r.reportId}', '${r.travelId}', ${originalBudget})" style="background:#0d9488; border-color:#0d9488; display:inline-flex; align-items:center; gap:4px; padding:3px 8px;">💰 เคลียร์เงินยืม</button>
                 <button type="button" class="btn btn-outline btn-xs" onclick="printClearance('${r.reportId}')" style="padding:3px 6px; font-size:10px;">🖨️ ใบเคลียร์เงิน</button>
               </div>
             </div>

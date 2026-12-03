@@ -3566,6 +3566,10 @@ app.post('/api/travel/approve', async (req, res) => {
 
     await db.query('UPDATE travel_data SET status = ?, details = ? WHERE travelId = ?', [status, JSON.stringify(detailsObj), travelId]);
 
+    if (status === 'ส่งกลับแก้ไข') {
+      await db.query("UPDATE travel_clearances SET status = 'ส่งกลับแก้ไข' WHERE travelId = ?", [travelId]);
+    }
+
     // Auto sync loan contract to SmartFlow when approved
     if (status === 'อนุมัติ') {
       syncTravelLoanToSmartFlow(travelId).catch(err => {
