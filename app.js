@@ -6238,8 +6238,8 @@ async function loadTravelHistory() {
       if (hasLoanAmt && t.status !== 'ไม่อนุมัติ') {
         if (clCount === 0) {
           clearanceBtn = `<button class="btn btn-primary btn-xs" onclick="goToTravelClearance('${t.travelId}', ${loanAmtVal})" style="padding:3px 8px; font-size:10px; background:#0d9488; border-color:#0d9488; display:inline-flex; align-items:center; gap:2px; font-weight:600;">💰 เคลียร์เงินยืม</button>`;
-        } else if (t.clearanceStatus === 'ปฏิเสธ') {
-          clearanceBtn = `<button class="btn btn-primary btn-xs" onclick="goToTravelClearance('${t.travelId}', ${loanAmtVal})" style="padding:3px 8px; font-size:10px; background:#d97706; border-color:#d97706; display:inline-flex; align-items:center; gap:2px; font-weight:600;">💰 เคลียร์ใหม่</button>`;
+        } else if (t.clearanceStatus === 'ปฏิเสธ' || t.clearanceStatus === 'ส่งกลับแก้ไข') {
+          clearanceBtn = `<button class="btn btn-primary btn-xs" onclick="goToTravelClearance('${t.travelId}', ${loanAmtVal})" style="padding:3px 8px; font-size:10px; background:#d97706; border-color:#d97706; display:inline-flex; align-items:center; gap:2px; font-weight:600;">✏️ แก้ไขเคลียร์เงิน</button>`;
         } else if (t.clearanceStatus === 'อนุมัติแล้ว') {
           clearanceBtn = `<span class="badge" style="font-size:10px; padding:2px 6px; background:#d1fae5; color:#065f46; border-radius:4px;">✅ เคลียร์เงินแล้ว</span>`;
         } else {
@@ -7514,6 +7514,51 @@ window.openClearanceModal = (reportId, travelId, budget) => {
     });
   }
   
+  // Restore previous clearance data if re-editing
+  const prevCl = (clearancesList || []).find(c => c.reportId === reportId);
+  if (prevCl && prevCl.details) {
+    try {
+      const pd = typeof prevCl.details === 'string' ? JSON.parse(prevCl.details) : prevCl.details;
+      if (pd) {
+        if (pd.hasForm8708 === false) {
+          const chk8708El = document.getElementById('chk-doc-form8708');
+          const sub8708El = document.getElementById('subform-form8708');
+          if (chk8708El) chk8708El.checked = false;
+          if (sub8708El) sub8708El.classList.add('hidden');
+        }
+        if (pd.hasReplace) {
+          document.getElementById('chk-doc-replace').checked = true;
+          document.getElementById('subform-replace').classList.remove('hidden');
+          const descs = document.querySelectorAll('.replace-desc');
+          const amts = document.querySelectorAll('.replace-amount');
+          (pd.replaceItems || []).forEach((it, idx) => {
+            if (descs[idx]) descs[idx].value = it.desc || '';
+            if (amts[idx]) amts[idx].value = it.amt || 0;
+          });
+        }
+        if (pd.hasLodging && pd.lodging) {
+          document.getElementById('chk-doc-lodging').checked = true;
+          document.getElementById('subform-lodging').classList.remove('hidden');
+          document.getElementById('clearance-lodging-province').value = pd.lodging.province || '';
+          document.getElementById('clearance-lodging-nights').value = pd.lodging.nights || 0;
+          document.getElementById('clearance-lodging-rate').value = pd.lodging.rate || 0;
+        }
+        if (pd.hasFuel && pd.fuel) {
+          document.getElementById('chk-doc-fuel').checked = true;
+          document.getElementById('subform-fuel').classList.remove('hidden');
+          document.getElementById('clearance-fuel-plate').value = pd.fuel.plate || '';
+          document.getElementById('clearance-fuel-km').value = pd.fuel.km || 0;
+        }
+        if (Array.isArray(pd.travelers) && pd.travelers.length > 0) {
+          tbody.innerHTML = '';
+          pd.travelers.forEach(tr => {
+            addTravelerClearanceRow(tr.name, tr.position || '', tr.allowance || 0, tr.rent || 0, tr.vehicle || 0, tr.other || 0);
+          });
+        }
+      }
+    } catch (_) {}
+  }
+
   recalculateClearanceTotals();
   initForm8708Fields(report, reqDetails);
   document.getElementById('clearance-modal').classList.remove('hidden');
@@ -7967,10 +8012,26 @@ async function loadTravelReportsHistory() {
             `;
           }
         } else if (cl.status === 'อนุมัติแล้ว') {
+          const adminReturnBtn = currentUser.role === 'admin'
+            ? `<button type="button" class="btn btn-warning btn-xs" onclick="approveClearance('${cl.clearanceId}', 'ส่งกลับแก้ไข')" style="background:#fef3c7; color:#d97706; border-color:#fde68a; padding:3px 6px; font-size:10px; font-weight:600;">↩️ ส่งกลับแก้ไข</button>`
+            : '';
           budgetActionHtml = `
             <div style="margin-top:6px; display:flex; flex-direction:column; gap:4px; align-items:center;">
               <span class="badge" style="background:#10b981; color:white; font-size:10px; padding:2px 6px; border-radius:4px;">✅ เคลียร์เงินสำเร็จ</span>
-              <button type="button" class="btn btn-outline btn-xs" onclick="printClearance('${r.reportId}')" style="padding:3px 6px; font-size:10px;">🖨️ ใบเคลียร์เงิน</button>
+              <div style="display:flex; gap:4px; flex-wrap:wrap; justify-content:center;">
+                <button type="button" class="btn btn-outline btn-xs" onclick="printClearance('${r.reportId}')" style="padding:3px 6px; font-size:10px;">🖨️ ใบเคลียร์เงิน</button>
+                ${adminReturnBtn}
+              </div>
+            </div>
+          `;
+        } else if (cl.status === 'ส่งกลับแก้ไข') {
+          budgetActionHtml = `
+            <div style="margin-top:6px; display:flex; flex-direction:column; gap:4px; align-items:center;">
+              <span class="badge" style="background:#f59e0b; color:white; font-size:10px; padding:2px 6px; border-radius:4px;">✏️ รอแก้ไขเคลียร์เงิน</span>
+              <div style="display:flex; gap:4px; flex-wrap:wrap; justify-content:center;">
+                <button type="button" class="btn btn-primary btn-xs" onclick="openClearanceModal('${r.reportId}', '${r.travelId}', ${originalBudget})" style="background:#d97706; border-color:#d97706; display:inline-flex; align-items:center; gap:4px; padding:3px 8px;">✏️ แก้ไขเคลียร์เงิน</button>
+                <button type="button" class="btn btn-outline btn-xs" onclick="printClearance('${r.reportId}')" style="padding:3px 6px; font-size:10px;">🖨️ ใบเคลียร์เงิน</button>
+              </div>
             </div>
           `;
         } else if (cl.status === 'ปฏิเสธ') {
