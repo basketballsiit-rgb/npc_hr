@@ -118,10 +118,25 @@
       padding: 4px 6px;
     }
 
+    .a4-landscape {
+      page: landscape-page;
+      width: 297mm;
+      min-height: 210mm;
+      margin: 0 auto;
+      padding: 10mm 14mm 8mm 14mm;
+      box-sizing: border-box;
+      position: relative;
+      background: #ffffff;
+    }
+
     /* Print settings */
     @media print {
       @page {
-        size: A4;
+        size: A4 portrait;
+        margin: 0;
+      }
+      @page landscape-page {
+        size: A4 landscape;
         margin: 0;
       }
       body {
@@ -135,6 +150,13 @@
         width: 100%;
         height: auto;
         padding: 15mm 15mm 10mm 20mm !important;
+        margin: 0;
+        box-shadow: none;
+      }
+      .a4-landscape {
+        width: 297mm;
+        height: auto;
+        padding: 10mm 14mm 8mm 14mm !important;
         margin: 0;
         box-shadow: none;
       }
@@ -442,57 +464,63 @@
       </div>
     </div>
 
-    <!-- PAGE 1: บก. 111 (Mandatory Page) -->
-    <div class="a4-page" id="page-by111">
-      <div class="header-title" style="font-size: 18pt;">หลักฐานการจ่ายเงินค่าใช้จ่ายในการเดินทางไปราชการ</div>
-      <div class="text-center bold" style="font-size: 15pt; margin-bottom: 4px;">ชื่อส่วนราชการ วิทยาลัยสารพัดช่างน่าน จังหวัดน่าน</div>
-      <div class="text-center" style="font-size: 14pt; margin-bottom: 15px;">
-        ประกอบใบเบิกค่าใช้จ่ายในการเดินทางของ <span id="by111-reporter" class="underline-dotted" style="min-width: 180px;">........................</span> ลงวันที่ <span id="by111-doc-date" class="underline-dotted" style="min-width: 140px;">........................</span>
+    <!-- PAGE 1: บก. 111 / ส่วนที่ 2 แบบ 8708 (A4 Landscape) -->
+    <div class="a4-landscape" id="page-by111">
+      <div style="position: absolute; top: 10mm; right: 14mm; font-weight: bold; font-size: 13pt; line-height: 1.2; text-align: right;">
+        <div>ส่วนที่ 2</div>
+        <div>แบบ 8708</div>
+      </div>
+      <div class="header-title" style="font-size: 15.5pt; margin-bottom: 1px;">หลักฐานการจ่ายเงินค่าใช้จ่ายในการเดินทางไปราชการ</div>
+      <div class="text-center bold" style="font-size: 13.5pt; margin-bottom: 2px;">ชื่อส่วนราชการ วิทยาลัยสารพัดช่างน่าน จังหวัดน่าน</div>
+      <div class="text-center" style="font-size: 13pt; margin-bottom: 6px;">
+        ประกอบใบเบิกค่าใช้จ่ายในการเดินทางของ <span id="by111-reporter" class="f8708-line" style="min-width: 190px; text-align: center;"></span>
+        ลงวันที่ <span id="by111-doc-d" class="f8708-line" style="min-width: 35px; text-align: center;"></span>
+        เดือน <span id="by111-doc-m" class="f8708-line" style="min-width: 90px; text-align: center;"></span>
+        พ.ศ. <span id="by111-doc-y" class="f8708-line" style="min-width: 45px; text-align: center;"></span>
       </div>
 
-      <table class="print-table" style="text-align: center;">
+      <table class="print-table" style="text-align: center; font-size: 12pt; margin: 4px 0;">
         <thead>
           <tr>
             <th rowspan="2" style="width: 5%;">ลำดับ<br>ที่</th>
-            <th rowspan="2" style="width: 25%;">ชื่อ - สกุล</th>
-            <th rowspan="2" style="width: 15%;">ตำแหน่ง</th>
+            <th rowspan="2" style="width: 20%;">ชื่อ - สกุล</th>
+            <th rowspan="2" style="width: 13%;">ตำแหน่ง</th>
             <th colspan="4">ค่าใช้จ่าย</th>
-            <th rowspan="2" style="width: 10%;">รวม</th>
-            <th rowspan="2" style="width: 15%;">ลายมือชื่อ<br>ผู้รับเงิน</th>
-            <th rowspan="2" style="width: 10%;">วัน เดือน ปี<br>ที่รับเงิน</th>
-            <th rowspan="2" style="width: 5%;">หมาย<br>เหตุ</th>
+            <th rowspan="2" style="width: 8%;">รวม</th>
+            <th rowspan="2" style="width: 11%;">ลายมือชื่อ<br>ผู้รับเงิน</th>
+            <th rowspan="2" style="width: 9%;">วัน เดือน ปี<br>ที่รับเงิน</th>
+            <th rowspan="2" style="width: 8%;">หมายเหตุ</th>
           </tr>
           <tr>
-            <th>เบี้ยเลี้ยง</th>
-            <th>ค่าที่พัก</th>
-            <th>ค่าพาหนะ</th>
-            <th>อื่นๆ</th>
+            <th style="width: 6.5%;">ค่าเบี้ยเลี้ยง</th>
+            <th style="width: 6.5%;">ค่าเช่า<br>ที่พัก</th>
+            <th style="width: 6.5%;">ค่าพาหนะ</th>
+            <th style="width: 6.5%;">ค่าใช้จ่าย<br>อื่นๆ</th>
           </tr>
         </thead>
         <tbody id="by111-table-body">
-          <!-- Traveler rows dynamically loaded -->
         </tbody>
       </table>
 
-      <div class="doc-line" style="margin-top: 15px;">
-        จำนวนเงินรวมทั้งสิ้น (ตัวอักษร) <span id="by111-total-text" class="bold underline-dotted" style="min-width: 320px;">............................................................</span>
-      </div>
-
-      <div class="doc-line">
-        ตามสัญญายืมเงินเลขที่ <span id="by111-contract-no" class="underline-dotted" style="min-width: 150px;">........................</span> ลงวันที่ <span id="by111-contract-date" class="underline-dotted" style="min-width: 150px;">........................</span>
-      </div>
-
-      <table style="width: 100%; border: none; margin-top: 40px; font-size: 15pt;">
+      <table style="width: 100%; border: none; border-collapse: collapse; margin-top: 6px; font-size: 13pt; line-height: 1.25;">
         <tr>
-          <td style="width: 50%;"></td>
-          <td style="text-align: center; width: 50%;">
-            <div>ลงชื่อ ....................................................... ผู้จ่ายเงิน</div>
-            <div style="margin-top: 4px;">( <span id="by111-sig-name">......................................................</span> )</div>
-            <div style="margin-top: 4px;">ตำแหน่ง <span id="by111-sig-pos">......................................................</span></div>
-            <div style="margin-top: 4px;">วันที่ ........ เดือน ........................... พ.ศ. ............</div>
+          <td style="width: 56%; vertical-align: top; padding-top: 4px;">
+            จำนวนเงินรวมทั้งสิ้น (ตัวอักษร) (<span id="by111-total-text" class="bold">............................................................</span>)
+          </td>
+          <td style="width: 44%; text-align: center; vertical-align: top;">
+            <div>ลงชื่อ.......................................................ผู้จ่ายเงิน</div>
+            <div>( <span id="by111-sig-name">......................................................</span> )</div>
+            <div>ตำแหน่ง <span id="by111-sig-pos">......................................................</span></div>
+            <div>วันที่..................................................................</div>
           </td>
         </tr>
       </table>
+
+      <div style="font-size: 11.5pt; line-height: 1.25; margin-top: 6px;">
+        <div><span class="bold">คำชี้แจง</span> &nbsp;1. ค่าเบี้ยเลี้ยงและค่าเช่าที่พักให้ระบุอัตราวันละและจำนวนวันที่ขอเบิกของแต่ละบุคคลในช่องหมายเหตุ</div>
+        <div style="text-indent: 1.15cm;">2. ให้ผู้มีสิทธิแต่ละคนเป็นผู้ลงลายมือชื่อผู้รับเงิน และวันเดือนปีที่ได้รับเงิน กรณีเป็นการรับเงิน จากเงินยืม ให้ระบุวันที่ที่ได้รับเงินจากเงินยืม</div>
+        <div style="text-indent: 1.15cm;">3. ผู้จ่ายเงิน หมายถึง ผู้ที่ขอยืมเงินจากทางราชการและจ่ายเงินยืมนั้นให้แก่ผู้เดินทางแต่ละคน เป็นผู้ลงลายมือชื่อผู้จ่ายเงิน</div>
+      </div>
     </div>
 
     <!-- PAGE 2: ใบรับรองแทนใบเสร็จ บก. 42 (Optional) -->
@@ -1017,9 +1045,19 @@
           try { reqDetails = JSON.parse(report.travelRequestDetails); } catch(e) {}
         }
 
-        // --- PAGE 1: บก. 111 ---
+        // --- PAGE 1: บก. 111 / ส่วนที่ 2 แบบ 8708 ---
+        const by111SplitDate = (val) => {
+          if (!val) return { d: '', m: '', y: '' };
+          const months = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+          const dt = new Date(val);
+          if (isNaN(dt.getTime())) return { d: '', m: '', y: '' };
+          return { d: String(dt.getDate()), m: months[dt.getMonth()], y: String(dt.getFullYear() + 543) };
+        };
+        const by111DateParts = by111SplitDate(cl.createdAt);
         document.getElementById('by111-reporter').textContent = cl.fullName;
-        document.getElementById('by111-doc-date').textContent = formatDateThai(cl.createdAt);
+        document.getElementById('by111-doc-d').textContent = by111DateParts.d;
+        document.getElementById('by111-doc-m').textContent = by111DateParts.m;
+        document.getElementById('by111-doc-y').textContent = by111DateParts.y;
         document.getElementById('by111-sig-name').textContent = cl.fullName;
         const reqPosition = (report && report.requesterPosition) || (reqDetails && reqDetails.requesterPosition) || 'ครู';
         document.getElementById('by111-sig-pos').textContent = reqPosition;
@@ -1030,8 +1068,6 @@
           contractNo = reqDetails.loan.docNo || contractNo;
           contractDate = formatDateThai(reqDetails.docDate) || contractDate;
         }
-        document.getElementById('by111-contract-no').textContent = contractNo;
-        document.getElementById('by111-contract-date').textContent = contractDate;
 
         const by111Tbody = document.getElementById('by111-table-body');
         by111Tbody.innerHTML = '';
@@ -1055,7 +1091,6 @@
           let tVehicle = parseFloat(t.vehicle) || 0;
           let tOther = parseFloat(t.other) || 0;
           
-          // Legacy check: redirect gov_car fuel cost from vehicle to other if not done yet
           if (isGovCar && tVehicle > 0) {
             tOther += tVehicle;
             tVehicle = 0;
@@ -1068,12 +1103,15 @@
           sumVehicle += tVehicle;
           sumOther += tOther;
           sumGrand += tTotal;
+
+          const rowPos = (index === 0 && (!t.position || t.position === 'ผู้รายงาน')) ? reqPosition : (t.position || '-');
           
           const tr = document.createElement('tr');
+          tr.style.height = '22px';
           tr.innerHTML = `
             <td>${index + 1}</td>
             <td style="text-align: left; font-weight: bold;">${t.name}</td>
-            <td>${t.position || '-'}</td>
+            <td>${rowPos}</td>
             <td>${tAllowance > 0 ? tAllowance.toLocaleString() : '-'}</td>
             <td>${tRent > 0 ? tRent.toLocaleString() : '-'}</td>
             <td>${tVehicle > 0 ? tVehicle.toLocaleString() : '-'}</td>
@@ -1086,7 +1124,13 @@
           by111Tbody.appendChild(tr);
         });
 
-        // Add summary row
+        for (let padIdx = clDetails.travelers.length; padIdx < 10; padIdx++) {
+          const padTr = document.createElement('tr');
+          padTr.style.height = '22px';
+          padTr.innerHTML = '<td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>';
+          by111Tbody.appendChild(padTr);
+        }
+
         const sumTr = document.createElement('tr');
         sumTr.style.fontWeight = 'bold';
         sumTr.style.background = '#fafafa';
@@ -1097,7 +1141,10 @@
           <td>${sumVehicle > 0 ? sumVehicle.toLocaleString() : '-'}</td>
           <td>${sumOther > 0 ? sumOther.toLocaleString() : '-'}</td>
           <td style="text-align: right;">${sumGrand.toLocaleString()}</td>
-          <td colspan="3"></td>
+          <td colspan="3" style="text-align: left; font-weight: normal; padding: 3px 6px; line-height: 1.25;">
+            ตามสัญญาเงินยืมเลขที่ ${contractNo}<br>
+            ลงวันที่ ${contractDate}
+          </td>
         `;
         by111Tbody.appendChild(sumTr);
         
