@@ -1301,7 +1301,13 @@
             const metaParts = [];
             if (r.plate) metaParts.push(r.plate);
             if (r.owner) metaParts.push(r.owner);
-            if (r.km) metaParts.push(`${r.km}${r.roundtrip ? '×2' : ''} กม.`);
+            if (r.km) {
+              const trips = r.roundtrip ? 2 : 1;
+              const kmNum = parseFloat(r.km) || 0;
+              const legTotal = parseFloat(r.cost || r.total || r.subtotal || 0);
+              const ratePerKm = r.rate ? parseFloat(r.rate) : (legTotal > 0 && kmNum > 0 ? Math.round((legTotal / (kmNum * trips)) * 100) / 100 : 4);
+              metaParts.push(`${r.km} กม. × ${ratePerKm} บาท × ${trips} เที่ยว`);
+            }
             if (metaParts.length > 0) {
               toVal = `${toVal} (รถส่วนตัว: ${metaParts.join(' / ')})`;
             }
