@@ -4940,7 +4940,7 @@ function renderDohReportStatusUI() {
       g.style.background = '#ffedd5';
       g.style.borderColor = '#fed7aa';
       g.style.color = '#9a3412';
-      g.innerHTML = '📌 <strong>คำแนะนำ:</strong> กรุณาตรวจสอบระยะทางจากลิงก์ <a href="https://dohgis.doh.go.th/dohtotravel/" target="_blank" rel="noopener noreferrer" style="color:#0369a1; font-weight:700; text-decoration:underline;">dohgis.doh.go.th/dohtotravel</a> เพื่อนำระยะทางมากรอกในแท็บ 2 และ <strong>แนบไฟล์รายงานระยะทาง (PDF หรือรูปภาพ)</strong> ที่นี่ก่อนยื่นคำขอ (รายงานจะถูกพิมพ์แนบท้ายเอกสารขออนุญาตและสัญญายืมโดยอัตโนมัติ)';
+      g.innerHTML = '📌 <strong>คำแนะนำ:</strong> คลิกเปิดลิงก์ <a href="https://dohgis.doh.go.th/dohtotravel/" target="_blank" rel="noopener noreferrer" style="color:#0369a1; font-weight:700; text-decoration:underline;">dohgis.doh.go.th/dohtotravel</a> เพื่อเช็คระยะทางมากรอกในช่องด้านบน และ <strong>แนบไฟล์รายงานระยะทาง (PDF หรือรูปภาพ)</strong> ที่นี่ก่อนยื่นคำขอ (รายงานจะถูกพิมพ์แนบท้ายเอกสารขออนุญาตและสัญญายืมโดยอัตโนมัติ)';
     });
     statusEls.forEach(s => { s.innerHTML = '<span style="color:#b45309; font-size:0.78rem;">⚠️ ยังไม่ได้แนบไฟล์รายงานระยะทางจากระบบกรมทางหลวง</span>'; });
   }
@@ -6763,14 +6763,19 @@ async function handleTravelSubmit(e) {
   const vehicleType = vState.vehicleType;
   const personalCars = vState.usePersonal ? collectTab1PersonalCars() : [];
 
-  if (vState.usePersonal && (!_dohDistanceReport || !_dohDistanceReport.dataUrl)) {
-    switchTravelTab('travel-tab-memo');
-    const dohBox = document.getElementById('travel-doh-report-box');
+  const govVehiclePlate = vState.useGov ? (document.getElementById('travel-gov-vehicle-plate')?.value?.trim() || '') : '';
+  
+  const hasLoan = document.getElementById('travel-has-loan')?.checked || false;
+  const expenseType = document.querySelector('input[name="travel-expense-type"]:checked')?.value || 'claim';
+
+  if (vState.usePersonal && expenseType === 'claim' && (!_dohDistanceReport || !_dohDistanceReport.dataUrl)) {
+    switchTravelTab('travel-tab-estimation');
+    const dohBox = document.getElementById('travel-doh-tab2-box');
     if (dohBox) dohBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
     Swal.fire({
       icon: 'warning',
       title: 'กรุณาแนบรายงานระยะทาง (DOHGIS)',
-      html: `กรณีเดินทางด้วย <strong>รถยนต์ส่วนตัว</strong> ต้องตรวจสอบระยะทางจากระบบกรมทางหลวงและแนบรายงานก่อนยื่นคำขอ<br><br>
+      html: `กรณีเดินทางด้วย <strong>รถยนต์ส่วนตัว</strong> ต้องตรวจสอบระยะทางจากระบบกรมทางหลวงและแนบรายงานในแท็บที่ 2 ก่อนยื่นคำขอ<br><br>
         <a href="https://dohgis.doh.go.th/dohtotravel/" target="_blank" rel="noopener noreferrer"
            style="display:inline-block; background:#0284c7; color:#fff; padding:8px 16px; border-radius:6px; text-decoration:none; font-weight:600;">
           🌐 เปิดระบบตรวจสอบระยะทาง DOHGIS
@@ -6780,10 +6785,6 @@ async function handleTravelSubmit(e) {
     });
     return;
   }
-  const govVehiclePlate = vState.useGov ? (document.getElementById('travel-gov-vehicle-plate')?.value?.trim() || '') : '';
-  
-  const hasLoan = document.getElementById('travel-has-loan')?.checked || false;
-  const expenseType = document.querySelector('input[name="travel-expense-type"]:checked')?.value || 'claim';
   let budget = 0;
   if (hasLoan) {
     const allow = parseFloat(document.getElementById('travel-loan-allowance')?.value || 0);

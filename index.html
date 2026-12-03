@@ -1862,33 +1862,6 @@
                     <div id="travel-personal-cars-list" style="display:flex; flex-direction:column; gap:8px;">
                       <!-- personal car rows injected here -->
                     </div>
-
-                    <!-- DOH GIS Distance Check & Report Attachment (Personal Car Only) -->
-                    <div id="travel-doh-report-box" style="margin-top:12px; padding:12px; background:#fff; border:1px dashed #d97706; border-radius:8px;">
-                      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-                        <div style="font-weight:700; color:#92400e; font-size:0.86rem;">
-                          🗺️ ตรวจสอบระยะทาง & แนบรายงานจากระบบกรมทางหลวง (จำเป็นสำหรับรถส่วนตัว)
-                        </div>
-                        <a href="https://dohgis.doh.go.th/dohtotravel/" target="_blank" rel="noopener noreferrer"
-                           style="display:inline-flex; align-items:center; gap:6px; background:#0284c7; color:#fff; text-decoration:none; padding:5px 12px; border-radius:6px; font-size:0.8rem; font-weight:600;">
-                          🌐 เปิดระบบคำนวณระยะทาง DOHGIS
-                        </a>
-                      </div>
-
-                      <div id="travel-doh-guidance-msg" style="font-size:0.79rem; color:#9a3412; background:#ffedd5; border:1px solid #fed7aa; padding:8px 10px; border-radius:6px; margin-bottom:10px; line-height:1.45;">
-                        📌 <strong>คำแนะนำ:</strong> กรุณาตรวจสอบระยะทางจากลิงก์ <a href="https://dohgis.doh.go.th/dohtotravel/" target="_blank" rel="noopener noreferrer" style="color:#0369a1; font-weight:700; text-decoration:underline;">dohgis.doh.go.th/dohtotravel</a> เพื่อนำระยะทางมากรอกในแท็บ 2 และ <strong>แนบไฟล์รายงานระยะทาง (PDF หรือรูปภาพ)</strong> ที่นี่ก่อนยื่นคำขอ (รายงานจะถูกพิมพ์แนบท้ายเอกสารขออนุญาตและสัญญายืมโดยอัตโนมัติ)
-                      </div>
-
-                      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                        <input type="file" id="travel-doh-report-file" accept=".pdf,image/*" onchange="handleDohReportFileChange(this)"
-                               style="font-size:0.82rem; flex:1 1 220px;">
-                        <button type="button" id="travel-doh-report-remove" class="btn btn-outline btn-xs" onclick="removeDohReportFile()"
-                                style="display:none; border-color:#ef4444; color:#ef4444; padding:4px 10px; font-size:0.78rem;">
-                          🗑️ ลบไฟล์แนบ
-                        </button>
-                      </div>
-                      <div id="travel-doh-report-status" style="margin-top:8px; font-size:0.8rem;"></div>
-                    </div>
                   </div>
 
                   <!-- Live Assignment Summary -->
@@ -1953,7 +1926,7 @@
                       </a>
                     </div>
                     <div id="travel-doh-tab2-guidance" style="font-size:0.78rem; color:#9a3412; background:#ffedd5; border:1px solid #fed7aa; padding:7px 10px; border-radius:6px; margin-bottom:8px; line-height:1.4;">
-                      📌 <strong>คำแนะนำ:</strong> คลิกเปิดลิงก์ DOHGIS เพื่อเช็คระยะทางมากรอกด้านบน และแนบรายงาน (PDF หรือรูปภาพ) ที่นี่หรือในแท็บ 1 ก่อนยื่นคำขอ
+                      📌 <strong>คำแนะนำ:</strong> คลิกเปิดลิงก์ DOHGIS เพื่อเช็คระยะทางมากรอกในช่องด้านบน และ <strong>แนบไฟล์รายงานระยะทาง (PDF หรือรูปภาพ)</strong> ที่นี่ก่อนยื่นคำขอ (รายงานจะถูกพิมพ์แนบท้ายเอกสารขออนุญาตและสัญญายืมโดยอัตโนมัติ)
                     </div>
                     <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                       <input type="file" id="travel-doh-tab2-file" accept=".pdf,image/*" onchange="handleDohReportFileChange(this)" style="font-size:0.82rem; flex:1 1 220px;">
@@ -2905,7 +2878,7 @@
   </div>
 
   <!-- Load Custom JS logic -->
-  <script src="app.js?v=91.0"></script>
+  <script src="app.js?v=92.0"></script>
 
   <script>
     window.startKeycloakLogin = function(e) {
