@@ -5975,7 +5975,8 @@ async function initTravelPage() {
   syncTravelExpenseGroups(true);
   addAllowanceDay('1', '');
 
-  // Reset tabs
+  // Reset expense type tabs & buttons, then switch to Tab 1
+  if (typeof toggleExpenseFields === 'function') toggleExpenseFields();
   switchTravelTab('travel-tab-memo');
   
   await loadTravelHistory();
