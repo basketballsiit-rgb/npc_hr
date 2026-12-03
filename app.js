@@ -9797,7 +9797,7 @@ window.editTravelOrder = (orderId) => {
 };
 
 window.printTravelOrder = (orderId) => {
-  window.open(`print_travel_order.html?v=1.0&orderId=${encodeURIComponent(orderId)}`, '_blank');
+  window.open(`print_travel_order.html?v=2.0&orderId=${encodeURIComponent(orderId)}`, '_blank');
 };
 
 window.deleteTravelOrder = async (orderId) => {

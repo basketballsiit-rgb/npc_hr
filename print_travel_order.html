@@ -106,6 +106,8 @@
       text-indent: 2.5cm;
       text-align: justify;
       text-justify: inter-word;
+      word-break: keep-all;
+      overflow-wrap: break-word;
       margin-bottom: 6px;
     }
 
@@ -125,12 +127,13 @@
 
     .order-date-line {
       margin-top: 10px;
-      padding-left: 36%;
+      text-align: center;
     }
 
     .signer-block {
-      margin-top: 42px;
-      margin-left: 42%;
+      margin-top: 54px;
+      margin-left: 32%;
+      width: 46%;
       text-align: center;
       line-height: 1.3;
     }
@@ -206,6 +209,27 @@
       return String(val ?? '').replace(/[0-9]/g, d => th[parseInt(d, 10)]);
     }
 
+    function setSarabanText(el, text) {
+      const thText = toThaiDigits(text || '');
+      if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+        try {
+          const seg = new Intl.Segmenter('th', { granularity: 'word' });
+          el.innerHTML = '';
+          for (const part of seg.segment(thText)) {
+            const span = document.createElement('span');
+            span.style.whiteSpace = 'nowrap';
+            span.textContent = part.segment;
+            el.appendChild(span);
+            if (part.isWordLike) {
+              el.appendChild(document.createElement('wbr'));
+            }
+          }
+          return;
+        } catch (_) {}
+      }
+      el.textContent = thText;
+    }
+
     function formatDateThaiFull(dateStr, withPrefix = true) {
       if (!dateStr) return '..........';
       const months = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
@@ -241,8 +265,8 @@
         document.title = `คำสั่งที่ ${ord.orderNumber || ''} - ${ord.subject || 'คำสั่งไปราชการ'}`;
         document.getElementById('ord-number').textContent = toThaiDigits(ord.orderNumber || '');
         document.getElementById('ord-subject').textContent = toThaiDigits(ord.subject || '');
-        document.getElementById('ord-intro').textContent = toThaiDigits(ord.introText || '');
-        document.getElementById('ord-authority').textContent = toThaiDigits(ord.authorityText || '');
+        setSarabanText(document.getElementById('ord-intro'), ord.introText || '');
+        setSarabanText(document.getElementById('ord-authority'), ord.authorityText || '');
 
         let travelers = [];
         try {
@@ -268,10 +292,10 @@
         if (ord.closingText && ord.closingText.trim()) {
           const clEl = document.getElementById('ord-closing');
           clEl.style.display = 'block';
-          clEl.textContent = toThaiDigits(ord.closingText);
+          setSarabanText(clEl, ord.closingText);
         }
 
-        document.getElementById('ord-effective').textContent = toThaiDigits(ord.effectiveText || '');
+        setSarabanText(document.getElementById('ord-effective'), ord.effectiveText || '');
         document.getElementById('ord-date-thai').textContent = formatDateThaiFull(ord.orderDate, true);
         document.getElementById('ord-signer-name').textContent = ord.signerName || 'นายกเชษฐ์ กิ่งชนะ';
         document.getElementById('ord-signer-title').textContent = ord.signerTitle || 'ผู้อำนวยการวิทยาลัยสารพัดช่างน่าน';
