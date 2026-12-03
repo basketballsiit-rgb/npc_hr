@@ -7308,6 +7308,64 @@ window.toggleClearanceSubform = (subformId, isChecked) => {
   } else {
     el.classList.add('hidden');
   }
+  // Auto-detect required supporting documents from travel request (when not restoring saved clearance)
+  const autoDetectedDocs = [];
+  if (!prevCl) {
+    const vType = (reqDetails && reqDetails.vehicleType) || '';
+    const legs = (reqDetails && reqDetails.vehicleData && Array.isArray(reqDetails.vehicleData.legs)) ? reqDetails.vehicleData.legs : [];
+
+    // 1. Personal car -> Fuel compensation
+    const hasPersonalCar = vType === 'personal' || vType === 'gov+personal' || legs.some(l => l.type === 'personal_car');
+    if (hasPersonalCar) {
+      document.getElementById('chk-doc-fuel').checked = true;
+      document.getElementById('subform-fuel').classList.remove('hidden');
+      autoDetectedDocs.push('ใบแนบเบิกค่าชดเชยน้ำมัน (ใช้รถส่วนตัว)');
+    }
+
+    // 2. Public transport -> Receipt replacement (บก. 42)
+    const publicLegs = legs.filter(l => l.type && l.type !== 'gov_car' && l.type !== 'personal_car');
+    const hasPublicTransport = vType === 'public' || vType === 'other' || publicLegs.length > 0;
+    if (hasPublicTransport) {
+      document.getElementById('chk-doc-replace').checked = true;
+      document.getElementById('subform-replace').classList.remove('hidden');
+      const descs = document.querySelectorAll('.replace-desc');
+      const amts = document.querySelectorAll('.replace-amount');
+      publicLegs.slice(0, descs.length).forEach((l, idx) => {
+        const routeTxt = (l.from || l.to) ? `จาก ${l.from || '-'} ถึง ${l.to || '-'}` : (l.note || 'ค่ารถโดยสารสาธารณะ');
+        if (descs[idx]) descs[idx].value = `ค่ารถโดยสาร ${routeTxt}`;
+        if (amts[idx]) amts[idx].value = parseFloat(l.cost) || 0;
+      });
+      autoDetectedDocs.push('ใบรับรองแทนใบเสร็จ (ใช้รถโดยสารสาธารณะ)');
+    }
+
+    // 3. Flat-rate lodging -> Lodging certificate
+    const rentObj = reqDetails && reqDetails.rent;
+    const rentTotal = rentObj ? (parseFloat(rentObj.total) || 0) : 0;
+    const isFlatLodging = rentTotal > 0 && rentObj.type !== 'actual';
+    if (isFlatLodging) {
+      document.getElementById('chk-doc-lodging').checked = true;
+      document.getElementById('subform-lodging').classList.remove('hidden');
+      const destStr = (report && report.destination) || (reqDetails && reqDetails.destination) || '';
+      const provMatch = destStr.match(/(?:จ\.|จังหวัด)\s*([^\s,]+)/);
+      document.getElementById('clearance-lodging-province').value = provMatch ? provMatch[1] : destStr;
+      const nights = Math.max(1, (parseFloat(report && report.totalDays) || 1) - 1);
+      const rateFromBreakdown = (Array.isArray(rentObj.breakdown) && rentObj.breakdown[0] && parseFloat(rentObj.breakdown[0].rate)) || 0;
+      document.getElementById('clearance-lodging-nights').value = nights;
+      document.getElementById('clearance-lodging-rate').value = rateFromBreakdown > 0 ? rateFromBreakdown : Math.round(rentTotal / nights);
+      autoDetectedDocs.push('ใบรับรองการเบิกค่าที่พักเหมาจ่าย');
+    }
+  }
+
+  const autoNoteEl = document.getElementById('clearance-auto-detect-note');
+  if (autoNoteEl) {
+    if (autoDetectedDocs.length > 0) {
+      autoNoteEl.textContent = `✨ ระบบวิเคราะห์จากคำขอไปราชการและเลือกเอกสารให้อัตโนมัติ: ${autoDetectedDocs.join(', ')} (สามารถติ๊กเลือก/ยกเลิกเพิ่มเติมได้)`;
+      autoNoteEl.classList.remove('hidden');
+    } else {
+      autoNoteEl.classList.add('hidden');
+    }
+  }
+
   recalculateClearanceTotals();
 };
 
@@ -7557,6 +7615,64 @@ window.openClearanceModal = (reportId, travelId, budget) => {
     } catch (_) {}
   }
 
+  // Auto-detect required supporting documents from travel request (when not restoring saved clearance)
+  const autoDetectedDocs = [];
+  if (!prevCl) {
+    const vType = (reqDetails && reqDetails.vehicleType) || '';
+    const legs = (reqDetails && reqDetails.vehicleData && Array.isArray(reqDetails.vehicleData.legs)) ? reqDetails.vehicleData.legs : [];
+
+    // 1. Personal car -> Fuel compensation
+    const hasPersonalCar = vType === 'personal' || vType === 'gov+personal' || legs.some(l => l.type === 'personal_car');
+    if (hasPersonalCar) {
+      document.getElementById('chk-doc-fuel').checked = true;
+      document.getElementById('subform-fuel').classList.remove('hidden');
+      autoDetectedDocs.push('ใบแนบเบิกค่าชดเชยน้ำมัน (ใช้รถส่วนตัว)');
+    }
+
+    // 2. Public transport -> Receipt replacement (บก. 42)
+    const publicLegs = legs.filter(l => l.type && l.type !== 'gov_car' && l.type !== 'personal_car');
+    const hasPublicTransport = vType === 'public' || vType === 'other' || publicLegs.length > 0;
+    if (hasPublicTransport) {
+      document.getElementById('chk-doc-replace').checked = true;
+      document.getElementById('subform-replace').classList.remove('hidden');
+      const descs = document.querySelectorAll('.replace-desc');
+      const amts = document.querySelectorAll('.replace-amount');
+      publicLegs.slice(0, descs.length).forEach((l, idx) => {
+        const routeTxt = (l.from || l.to) ? `จาก ${l.from || '-'} ถึง ${l.to || '-'}` : (l.note || 'ค่ารถโดยสารสาธารณะ');
+        if (descs[idx]) descs[idx].value = `ค่ารถโดยสาร ${routeTxt}`;
+        if (amts[idx]) amts[idx].value = parseFloat(l.cost) || 0;
+      });
+      autoDetectedDocs.push('ใบรับรองแทนใบเสร็จ (ใช้รถโดยสารสาธารณะ)');
+    }
+
+    // 3. Flat-rate lodging -> Lodging certificate
+    const rentObj = reqDetails && reqDetails.rent;
+    const rentTotal = rentObj ? (parseFloat(rentObj.total) || 0) : 0;
+    const isFlatLodging = rentTotal > 0 && rentObj.type !== 'actual';
+    if (isFlatLodging) {
+      document.getElementById('chk-doc-lodging').checked = true;
+      document.getElementById('subform-lodging').classList.remove('hidden');
+      const destStr = (report && report.destination) || (reqDetails && reqDetails.destination) || '';
+      const provMatch = destStr.match(/(?:จ\.|จังหวัด)\s*([^\s,]+)/);
+      document.getElementById('clearance-lodging-province').value = provMatch ? provMatch[1] : destStr;
+      const nights = Math.max(1, (parseFloat(report && report.totalDays) || 1) - 1);
+      const rateFromBreakdown = (Array.isArray(rentObj.breakdown) && rentObj.breakdown[0] && parseFloat(rentObj.breakdown[0].rate)) || 0;
+      document.getElementById('clearance-lodging-nights').value = nights;
+      document.getElementById('clearance-lodging-rate').value = rateFromBreakdown > 0 ? rateFromBreakdown : Math.round(rentTotal / nights);
+      autoDetectedDocs.push('ใบรับรองการเบิกค่าที่พักเหมาจ่าย');
+    }
+  }
+
+  const autoNoteEl = document.getElementById('clearance-auto-detect-note');
+  if (autoNoteEl) {
+    if (autoDetectedDocs.length > 0) {
+      autoNoteEl.textContent = `✨ ระบบวิเคราะห์จากคำขอไปราชการและเลือกเอกสารให้อัตโนมัติ: ${autoDetectedDocs.join(', ')} (สามารถติ๊กเลือก/ยกเลิกเพิ่มเติมได้)`;
+      autoNoteEl.classList.remove('hidden');
+    } else {
+      autoNoteEl.classList.add('hidden');
+    }
+  }
+
   recalculateClearanceTotals();
   initForm8708Fields(report, reqDetails);
   document.getElementById('clearance-modal').classList.remove('hidden');
@@ -7720,7 +7836,7 @@ function addTravelerClearanceRow(name, position, allowance = 0, rent = 0, vehicl
 window.recalculateClearanceTotals = () => {
   let grandSpent = 0;
   
-  // 1. Calculate traveler table rows
+  // 1. Calculate traveler table rows (master payment summary — attachments do not double-count)
   document.querySelectorAll('#clearance-travelers-table-body tr').forEach(tr => {
     const allowance = parseFloat(tr.querySelector('.cl-trav-allowance').value) || 0;
     const rent = parseFloat(tr.querySelector('.cl-trav-rent').value) || 0;
@@ -7731,26 +7847,6 @@ window.recalculateClearanceTotals = () => {
     tr.querySelector('.cl-trav-row-total').textContent = rowTotal.toLocaleString('en-US', { minimumFractionDigits: 2 });
     grandSpent += rowTotal;
   });
-  
-  // 2. Add replace subform if checked
-  if (document.getElementById('chk-doc-replace').checked) {
-    document.querySelectorAll('.replace-amount').forEach(inp => {
-      grandSpent += parseFloat(inp.value) || 0;
-    });
-  }
-  
-  // 3. Add lodging subform if checked
-  if (document.getElementById('chk-doc-lodging').checked) {
-    const nights = parseFloat(document.getElementById('clearance-lodging-nights').value) || 0;
-    const rate = parseFloat(document.getElementById('clearance-lodging-rate').value) || 0;
-    grandSpent += (nights * rate);
-  }
-  
-  // 4. Add fuel subform if checked
-  if (document.getElementById('chk-doc-fuel').checked) {
-    const km = parseFloat(document.getElementById('clearance-fuel-km').value) || 0;
-    grandSpent += round2(km * getPersonalCarRatePerKm());
-  }
   
   document.getElementById('clearance-total-spent').textContent = grandSpent.toFixed(2);
   
