@@ -1941,6 +1941,28 @@
                   <div id="travel-legs-container" style="padding:16px; display:flex; flex-direction:column; gap:12px;">
                     <!-- Legs injected here by JS -->
                   </div>
+                  <!-- DOHGIS Distance Check & Upload Box in Tab 2 (synced with Tab 1, shown for personal car) -->
+                  <div id="travel-doh-tab2-box" style="display:none; margin:0 16px 14px; padding:12px; background:#fffbeb; border:1px dashed #d97706; border-radius:8px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                      <div style="font-weight:700; color:#92400e; font-size:0.85rem;">
+                        🗺️ ตรวจสอบระยะทางจากระบบกรมทางหลวง (DOHGIS) และแนบรายงาน (สำหรับรถส่วนตัว)
+                      </div>
+                      <a href="https://dohgis.doh.go.th/dohtotravel/" target="_blank" rel="noopener noreferrer"
+                         style="display:inline-flex; align-items:center; gap:6px; background:#0284c7; color:#fff; text-decoration:none; padding:5px 12px; border-radius:6px; font-size:0.8rem; font-weight:600;">
+                        🌐 เปิดระบบคำนวณระยะทาง DOHGIS
+                      </a>
+                    </div>
+                    <div id="travel-doh-tab2-guidance" style="font-size:0.78rem; color:#9a3412; background:#ffedd5; border:1px solid #fed7aa; padding:7px 10px; border-radius:6px; margin-bottom:8px; line-height:1.4;">
+                      📌 <strong>คำแนะนำ:</strong> คลิกเปิดลิงก์ DOHGIS เพื่อเช็คระยะทางมากรอกด้านบน และแนบรายงาน (PDF หรือรูปภาพ) ที่นี่หรือในแท็บ 1 ก่อนยื่นคำขอ
+                    </div>
+                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                      <input type="file" id="travel-doh-tab2-file" accept=".pdf,image/*" onchange="handleDohReportFileChange(this)" style="font-size:0.82rem; flex:1 1 220px;">
+                      <button type="button" id="travel-doh-tab2-remove" class="btn btn-outline btn-xs" onclick="removeDohReportFile()" style="display:none; border-color:#ef4444; color:#ef4444; padding:4px 10px; font-size:0.78rem;">
+                        🗑️ ลบไฟล์แนบ
+                      </button>
+                    </div>
+                    <div id="travel-doh-tab2-status" style="margin-top:6px; font-size:0.79rem;"></div>
+                  </div>
                   <div style="padding:0 16px 14px; display:flex; justify-content:flex-end; align-items:center; gap:10px;">
                     <span style="font-size:0.88rem; color:#64748b;">ค่าพาหนะรวมทุกเส้นทาง:</span>
                     <span id="travel-legs-grand-txt" style="font-weight:800; color:#0f766e; font-size:1.1rem;">0.00</span>
@@ -2883,7 +2905,7 @@
   </div>
 
   <!-- Load Custom JS logic -->
-  <script src="app.js?v=90.0"></script>
+  <script src="app.js?v=91.0"></script>
 
   <script>
     window.startKeycloakLogin = function(e) {
