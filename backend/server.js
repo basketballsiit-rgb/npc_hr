@@ -3801,25 +3801,31 @@ app.get('/api/travel-report', async (req, res) => {
     let rows;
     if (reportId) {
       [rows] = await db.query(
-        `SELECT r.*, t.subject, t.destination, t.startDate, t.endDate, t.details AS travelRequestDetails 
+        `SELECT r.*, t.subject, t.destination, t.startDate, t.endDate, t.details AS travelRequestDetails,
+                u.position AS requesterPosition, u.staffType AS requesterStaffType
          FROM travel_reports r 
          JOIN travel_data t ON r.travelId = t.travelId 
+         LEFT JOIN users u ON r.userId = u.userId
          WHERE r.reportId = ?`,
         [reportId]
       );
     } else if (userId) {
       [rows] = await db.query(
-        `SELECT r.*, t.subject, t.destination, t.startDate, t.endDate, t.details AS travelRequestDetails 
+        `SELECT r.*, t.subject, t.destination, t.startDate, t.endDate, t.details AS travelRequestDetails,
+                u.position AS requesterPosition, u.staffType AS requesterStaffType
          FROM travel_reports r 
          JOIN travel_data t ON r.travelId = t.travelId 
+         LEFT JOIN users u ON r.userId = u.userId
          WHERE r.userId = ? ORDER BY r.createdAt DESC`,
         [userId]
       );
     } else {
       [rows] = await db.query(
-        `SELECT r.*, t.subject, t.destination, t.startDate, t.endDate, t.details AS travelRequestDetails 
+        `SELECT r.*, t.subject, t.destination, t.startDate, t.endDate, t.details AS travelRequestDetails,
+                u.position AS requesterPosition, u.staffType AS requesterStaffType
          FROM travel_reports r 
          JOIN travel_data t ON r.travelId = t.travelId 
+         LEFT JOIN users u ON r.userId = u.userId
          ORDER BY r.createdAt DESC`
       );
     }

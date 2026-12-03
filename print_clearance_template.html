@@ -368,7 +368,7 @@
           <td style="width:52%; vertical-align:top;">
             <div>(ลงชื่อ....................................................ผู้ขอรับเงิน</div>
             <div>(<span id="f8708-sig-name">....................................................</span>)</div>
-            <div>ตำแหน่ง <span id="f8708-sig-pos" class="f8708-line" style="min-width:160px;"></span></div>
+            <div id="f8708-sig-pos"></div>
           </td>
         </tr>
       </table>
@@ -1021,7 +1021,8 @@
         document.getElementById('by111-reporter').textContent = cl.fullName;
         document.getElementById('by111-doc-date').textContent = formatDateThai(cl.createdAt);
         document.getElementById('by111-sig-name').textContent = cl.fullName;
-        document.getElementById('by111-sig-pos').textContent = 'ครู';
+        const reqPosition = (report && report.requesterPosition) || (reqDetails && reqDetails.requesterPosition) || 'ครู';
+        document.getElementById('by111-sig-pos').textContent = reqPosition;
 
         let contractNo = '........................';
         let contractDate = '........................';
@@ -1180,7 +1181,7 @@
           document.getElementById('f8708-order-no').textContent = f.orderNo || (reqDetails && reqDetails.docNo) || '';
           document.getElementById('f8708-order-date').textContent = (f.orderDate || (reqDetails && reqDetails.docDate)) ? formatDateThai(f.orderDate || reqDetails.docDate) : '';
           document.getElementById('f8708-req-name').textContent = cl.fullName || '';
-          document.getElementById('f8708-req-pos').textContent = (reqDetails && reqDetails.requesterPosition) || 'ครู';
+          document.getElementById('f8708-req-pos').textContent = reqPosition;
           document.getElementById('f8708-req-dept').textContent = (reqDetails && reqDetails.department) || 'วิทยาลัยสารพัดช่างน่าน';
 
           const compList = (clDetails.travelers || []).filter(tr => tr.name && tr.name.trim() !== (cl.fullName || '').trim());
@@ -1246,13 +1247,16 @@
           document.getElementById('f8708-receipt-cnt').textContent = f.receiptCount !== undefined ? String(f.receiptCount) : '1';
 
           document.getElementById('f8708-sig-name').textContent = cl.fullName || '';
-          document.getElementById('f8708-sig-pos').textContent = (reqDetails && reqDetails.requesterPosition) || 'ครู';
+          document.getElementById('f8708-sig-pos').textContent = reqPosition;
 
           document.getElementById('f8708-rcpt-amt').textContent = grand8708.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
           document.getElementById('f8708-rcpt-thai').textContent = numToThaiBath(grand8708);
           if (compList.length === 0) {
             document.getElementById('f8708-rcpt-name').textContent = cl.fullName || '';
-            document.getElementById('f8708-rcpt-pos').textContent = (reqDetails && reqDetails.requesterPosition) || 'ครู';
+            const rcptPosEl = document.getElementById('f8708-rcpt-pos');
+            rcptPosEl.textContent = reqPosition;
+            rcptPosEl.classList.remove('f8708-line');
+            rcptPosEl.style.minWidth = 'auto';
           }
           document.getElementById('f8708-p2-note').textContent = f.note || '';
         }
