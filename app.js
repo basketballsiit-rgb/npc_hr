@@ -4731,6 +4731,7 @@ window.onLegVehicleChange = (id) => {
   }
 
   calcLegCost(id);
+  if (typeof syncDohTab2Visibility === 'function') syncDohTab2Visibility();
 };
 
 // Toggle mode for gov_car leg: 'calc' or 'loan'
@@ -4911,37 +4912,46 @@ window.onVehicleCheckboxChange = (changedVal) => {
 let _dohDistanceReport = null;
 
 function renderDohReportStatusUI() {
-  const statusEl = document.getElementById('travel-doh-report-status');
-  const guideEl = document.getElementById('travel-doh-guidance-msg');
-  const removeBtn = document.getElementById('travel-doh-report-remove');
-  if (!statusEl) return;
+  syncDohTab2Visibility();
+  const statusEls = [document.getElementById('travel-doh-report-status'), document.getElementById('travel-doh-tab2-status')].filter(Boolean);
+  const guideEls = [document.getElementById('travel-doh-guidance-msg'), document.getElementById('travel-doh-tab2-guidance')].filter(Boolean);
+  const removeBtns = [document.getElementById('travel-doh-report-remove'), document.getElementById('travel-doh-tab2-remove')].filter(Boolean);
 
   if (_dohDistanceReport && _dohDistanceReport.dataUrl) {
-    if (removeBtn) removeBtn.style.display = 'inline-block';
-    if (guideEl) {
-      guideEl.style.background = '#dcfce7';
-      guideEl.style.borderColor = '#86efac';
-      guideEl.style.color = '#166534';
-      guideEl.innerHTML = '✅ <strong>แนบรายงานระยะทางเรียบร้อยแล้ว</strong> — ระบบจะพิมพ์รายงานนี้แนบท้ายเอกสารขออนุญาตและสัญญายืมให้อัตโนมัติ';
-    }
+    removeBtns.forEach(b => { b.style.display = 'inline-block'; });
+    guideEls.forEach(g => {
+      g.style.background = '#dcfce7';
+      g.style.borderColor = '#86efac';
+      g.style.color = '#166534';
+      g.innerHTML = '✅ <strong>แนบรายงานระยะทางเรียบร้อยแล้ว</strong> — ระบบจะพิมพ์รายงานนี้แนบท้ายเอกสารขออนุญาตและสัญญายืมให้อัตโนมัติ';
+    });
     const isPdf = (_dohDistanceReport.mimeType || '').includes('pdf');
-    statusEl.innerHTML = `
+    const html = `
       <div style="display:flex; align-items:center; gap:10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px;">
         <span style="font-size:1.1rem;">${isPdf ? '📄' : '🖼️'}</span>
         <span style="font-weight:600; color:#0f172a; flex:1; word-break:break-all;">${escapeHtml(_dohDistanceReport.fileName || 'doh-distance-report')}</span>
         ${!isPdf ? `<img src="${_dohDistanceReport.dataUrl}" alt="preview" style="height:42px; border-radius:4px; border:1px solid #cbd5e1;">` : '<span style="font-size:0.75rem; color:#0284c7; font-weight:600;">PDF พร้อมพิมพ์</span>'}
       </div>
     `;
+    statusEls.forEach(s => { s.innerHTML = html; });
   } else {
-    if (removeBtn) removeBtn.style.display = 'none';
-    if (guideEl) {
-      guideEl.style.background = '#ffedd5';
-      guideEl.style.borderColor = '#fed7aa';
-      guideEl.style.color = '#9a3412';
-      guideEl.innerHTML = '📌 <strong>คำแนะนำ:</strong> กรุณาตรวจสอบระยะทางจากลิงก์ <a href="https://dohgis.doh.go.th/dohtotravel/" target="_blank" rel="noopener noreferrer" style="color:#0369a1; font-weight:700; text-decoration:underline;">dohgis.doh.go.th/dohtotravel</a> เพื่อนำระยะทางมากรอกในแท็บ 2 และ <strong>แนบไฟล์รายงานระยะทาง (PDF หรือรูปภาพ)</strong> ที่นี่ก่อนยื่นคำขอ (รายงานจะถูกพิมพ์แนบท้ายเอกสารขออนุญาตและสัญญายืมโดยอัตโนมัติ)';
-    }
-    statusEl.innerHTML = '<span style="color:#b45309; font-size:0.78rem;">⚠️ ยังไม่ได้แนบไฟล์รายงานระยะทางจากระบบกรมทางหลวง</span>';
+    removeBtns.forEach(b => { b.style.display = 'none'; });
+    guideEls.forEach(g => {
+      g.style.background = '#ffedd5';
+      g.style.borderColor = '#fed7aa';
+      g.style.color = '#9a3412';
+      g.innerHTML = '📌 <strong>คำแนะนำ:</strong> กรุณาตรวจสอบระยะทางจากลิงก์ <a href="https://dohgis.doh.go.th/dohtotravel/" target="_blank" rel="noopener noreferrer" style="color:#0369a1; font-weight:700; text-decoration:underline;">dohgis.doh.go.th/dohtotravel</a> เพื่อนำระยะทางมากรอกในแท็บ 2 และ <strong>แนบไฟล์รายงานระยะทาง (PDF หรือรูปภาพ)</strong> ที่นี่ก่อนยื่นคำขอ (รายงานจะถูกพิมพ์แนบท้ายเอกสารขออนุญาตและสัญญายืมโดยอัตโนมัติ)';
+    });
+    statusEls.forEach(s => { s.innerHTML = '<span style="color:#b45309; font-size:0.78rem;">⚠️ ยังไม่ได้แนบไฟล์รายงานระยะทางจากระบบกรมทางหลวง</span>'; });
   }
+}
+
+function syncDohTab2Visibility() {
+  const tab2Box = document.getElementById('travel-doh-tab2-box');
+  if (!tab2Box) return;
+  const { usePersonal } = getSelectedVehicleTypes();
+  const hasPersonalLeg = Array.from(document.querySelectorAll('#travel-legs-container .leg-vehicle-select')).some(s => s.value === 'personal_car');
+  tab2Box.style.display = (usePersonal || hasPersonalLeg) ? 'block' : 'none';
 }
 
 window.handleDohReportFileChange = (input) => {
@@ -4988,8 +4998,10 @@ window.handleDohReportFileChange = (input) => {
 
 window.removeDohReportFile = () => {
   _dohDistanceReport = null;
-  const inp = document.getElementById('travel-doh-report-file');
-  if (inp) inp.value = '';
+  const inp1 = document.getElementById('travel-doh-report-file');
+  const inp2 = document.getElementById('travel-doh-tab2-file');
+  if (inp1) inp1.value = '';
+  if (inp2) inp2.value = '';
   renderDohReportStatusUI();
 };
 
@@ -5014,6 +5026,7 @@ window.toggleVehicleFields = () => {
     syncTravelExpenseGroups();
   }
   updateVehicleAssignmentSummary();
+  syncDohTab2Visibility();
 };
 
 function getGovCarDriverInfo() {
