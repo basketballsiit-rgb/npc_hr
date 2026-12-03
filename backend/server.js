@@ -3280,7 +3280,28 @@ app.delete('/api/travel/:travelId', async (req, res) => {
 // --- SmartFlow API Integration Service ---
 // ==========================================
 const SMARTFLOW_API_URL = process.env.SMARTFLOW_API_URL || 'http://localhost:8001/api/v1';
+const SMARTFLOW_PUBLIC_URL = 'https://service.npc.ac.th/npc_smartflow/api/v1';
 const SMARTFLOW_API_TOKEN = process.env.SMARTFLOW_API_TOKEN || 'npc_smartflow_secret_token_2026';
+
+async function fetchSmartFlow(subPath, options = {}, timeoutMs = 10000) {
+  const candidates = [SMARTFLOW_API_URL];
+  if (SMARTFLOW_API_URL.includes('localhost')) {
+    candidates.push(SMARTFLOW_API_URL.replace('localhost', '127.0.0.1'));
+  }
+  if (!candidates.includes(SMARTFLOW_PUBLIC_URL)) {
+    candidates.push(SMARTFLOW_PUBLIC_URL);
+  }
+  let lastErr = null;
+  for (const base of candidates) {
+    try {
+      const res = await fetchWithTimeout(`${base}${subPath}`, options, timeoutMs);
+      return { res, usedUrl: base };
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error('SmartFlow unreachable');
+}
 
 async function syncTravelLoanToSmartFlow(travelId) {
   try {
@@ -3376,10 +3397,8 @@ async function syncTravelLoanToSmartFlow(travelId) {
       })()
     };
 
-    const targetUrl = `${SMARTFLOW_API_URL}/travel-loans`;
-    console.log(`[SmartFlow Sync] Sending travel loan for ${travelId} to ${targetUrl}...`);
-
-    const res = await fetchWithTimeout(targetUrl, {
+    console.log(`[SmartFlow Sync] Sending travel loan for ${travelId}...`);
+    const { res, usedUrl } = await fetchSmartFlow('/travel-loans', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -3388,6 +3407,7 @@ async function syncTravelLoanToSmartFlow(travelId) {
       },
       body: JSON.stringify(payload)
     }, 10000);
+    const targetUrl = `${usedUrl}/travel-loans`;
 
     const resJson = await res.json().catch(() => ({}));
     if (res.ok && resJson.success) {
@@ -3421,10 +3441,8 @@ async function syncTravelClearanceToSmartFlow(clearanceId) {
       clearedAt: new Date().toISOString()
     };
 
-    const targetUrl = `${SMARTFLOW_API_URL}/travel-loans/clearance`;
-    console.log(`[SmartFlow Sync] Sending clearance for ${clearanceId} to ${targetUrl}...`);
-
-    const res = await fetchWithTimeout(targetUrl, {
+    console.log(`[SmartFlow Sync] Sending clearance for ${clearanceId}...`);
+    const { res, usedUrl } = await fetchSmartFlow('/travel-loans/clearance', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -3433,6 +3451,7 @@ async function syncTravelClearanceToSmartFlow(clearanceId) {
       },
       body: JSON.stringify(payload)
     }, 10000);
+    const targetUrl = `${usedUrl}/travel-loans/clearance`;
 
     const resJson = await res.json().catch(() => ({}));
     if (res.ok && resJson.success) {
@@ -3524,17 +3543,13 @@ app.post('/api/travel/:travelId/smartflow-sync', async (req, res) => {
 });
 
 // Check SmartFlow Connectivity Status
-// Public-facing URL for display purposes (actual communication uses SMARTFLOW_API_URL = localhost:8001)
-const SMARTFLOW_PUBLIC_URL = 'https://service.npc.ac.th/npc_smartflow/api/v1';
-
 app.get('/api/smartflow/status', async (req, res) => {
   try {
-    const pingUrl = `${SMARTFLOW_API_URL}/travel-loans/ping`;
-    const pingRes = await fetchWithTimeout(pingUrl, {
+    const { res: pingRes, usedUrl } = await fetchSmartFlow('/travel-loans/ping', {
       headers: { 'Authorization': `Bearer ${SMARTFLOW_API_TOKEN}` }
     }, 5000);
     const data = await pingRes.json().catch(() => ({}));
-    res.json({ online: pingRes.ok, smartflowUrl: SMARTFLOW_PUBLIC_URL, internalUrl: SMARTFLOW_API_URL, response: data });
+    res.json({ online: pingRes.ok, smartflowUrl: SMARTFLOW_PUBLIC_URL, internalUrl: usedUrl, response: data });
   } catch (err) {
     res.json({ online: false, smartflowUrl: SMARTFLOW_PUBLIC_URL, internalUrl: SMARTFLOW_API_URL, error: err.message });
   }
@@ -3544,10 +3559,8 @@ app.get('/api/smartflow/status', async (req, res) => {
 async function syncUserLineIdToSmartFlow(fullName, lineUserId) {
   if (!fullName || !lineUserId) return { success: false, message: 'Missing fullName or lineUserId' };
   try {
-    const targetUrl = `${SMARTFLOW_API_URL}/users/sync-line-user`;
-    console.log(`[SmartFlow LineSync] Syncing Line ID for ${fullName} to ${targetUrl}...`);
-
-    const res = await fetch(targetUrl, {
+    console.log(`[SmartFlow LineSync] Syncing Line ID for ${fullName}...`);
+    const { res, usedUrl } = await fetchSmartFlow('/users/sync-line-user', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -3555,7 +3568,8 @@ async function syncUserLineIdToSmartFlow(fullName, lineUserId) {
         'X-API-Key': SMARTFLOW_API_TOKEN
       },
       body: JSON.stringify({ fullName, lineUserId })
-    });
+    }, 10000);
+    const targetUrl = `${usedUrl}/users/sync-line-user`;
 
     const resJson = await res.json().catch(() => ({}));
     if (res.ok && resJson.success) {
@@ -3577,10 +3591,8 @@ async function syncAllUsersLineIdToSmartFlow() {
     const [users] = await db.query('SELECT fullName, lineUserId FROM users WHERE lineUserId IS NOT NULL AND lineUserId != ""');
     if (!users || users.length === 0) return { success: true, message: 'ไม่พบผู้ใช้ที่ผูก Line User ID เพื่อซิงค์', count: 0 };
 
-    const targetUrl = `${SMARTFLOW_API_URL}/users/bulk-sync-line-users`;
-    console.log(`[SmartFlow LineSync] Bulk syncing ${users.length} users to ${targetUrl}...`);
-
-    const res = await fetch(targetUrl, {
+    console.log(`[SmartFlow LineSync] Bulk syncing ${users.length} users...`);
+    const { res } = await fetchSmartFlow('/users/bulk-sync-line-users', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -3588,7 +3600,7 @@ async function syncAllUsersLineIdToSmartFlow() {
         'X-API-Key': SMARTFLOW_API_TOKEN
       },
       body: JSON.stringify({ users })
-    });
+    }, 10000);
 
     const resJson = await res.json().catch(() => ({}));
     return { success: res.ok && resJson.success, count: users.length, data: resJson };
