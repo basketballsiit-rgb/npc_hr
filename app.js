@@ -4714,7 +4714,7 @@ window.onLegVehicleChange = (id) => {
           <input type="text" class="form-input form-input-sm leg-from" placeholder="เช่น น่าน"></div>
         <div><label style="font-size:0.78rem;font-weight:600;color:#64748b;">ปลายทาง</label>
           <input type="text" class="form-input form-input-sm leg-to" placeholder="เช่น เชียงใหม่"></div>
-        <div><label style="font-size:0.78rem;font-weight:600;color:#64748b;">ระยะทางเที่ยวเดียว (กม.)</label>
+        <div><label style="font-size:0.78rem;font-weight:600;color:#64748b;display:flex;justify-content:space-between;align-items:center;gap:4px;"><span>ระยะทางเที่ยวเดียว (กม.)</span><a href="https://dohgis.doh.go.th/dohtotravel/" target="_blank" rel="noopener noreferrer" style="color:#0284c7;font-size:0.72rem;text-decoration:underline;font-weight:700;">🗺️ DOHGIS</a></label>
           <input type="number" class="form-input form-input-sm leg-km" placeholder="0" min="0" oninput="calcLegCost(${id})"></div>
       </div>
       <div style="font-size:0.8rem;color:#64748b;">
@@ -4906,6 +4906,91 @@ window.onVehicleCheckboxChange = (changedVal) => {
     cbPublic.checked = true;
   }
   toggleVehicleFields();
+};
+
+let _dohDistanceReport = null;
+
+function renderDohReportStatusUI() {
+  const statusEl = document.getElementById('travel-doh-report-status');
+  const guideEl = document.getElementById('travel-doh-guidance-msg');
+  const removeBtn = document.getElementById('travel-doh-report-remove');
+  if (!statusEl) return;
+
+  if (_dohDistanceReport && _dohDistanceReport.dataUrl) {
+    if (removeBtn) removeBtn.style.display = 'inline-block';
+    if (guideEl) {
+      guideEl.style.background = '#dcfce7';
+      guideEl.style.borderColor = '#86efac';
+      guideEl.style.color = '#166534';
+      guideEl.innerHTML = '✅ <strong>แนบรายงานระยะทางเรียบร้อยแล้ว</strong> — ระบบจะพิมพ์รายงานนี้แนบท้ายเอกสารขออนุญาตและสัญญายืมให้อัตโนมัติ';
+    }
+    const isPdf = (_dohDistanceReport.mimeType || '').includes('pdf');
+    statusEl.innerHTML = `
+      <div style="display:flex; align-items:center; gap:10px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px;">
+        <span style="font-size:1.1rem;">${isPdf ? '📄' : '🖼️'}</span>
+        <span style="font-weight:600; color:#0f172a; flex:1; word-break:break-all;">${escapeHtml(_dohDistanceReport.fileName || 'doh-distance-report')}</span>
+        ${!isPdf ? `<img src="${_dohDistanceReport.dataUrl}" alt="preview" style="height:42px; border-radius:4px; border:1px solid #cbd5e1;">` : '<span style="font-size:0.75rem; color:#0284c7; font-weight:600;">PDF พร้อมพิมพ์</span>'}
+      </div>
+    `;
+  } else {
+    if (removeBtn) removeBtn.style.display = 'none';
+    if (guideEl) {
+      guideEl.style.background = '#ffedd5';
+      guideEl.style.borderColor = '#fed7aa';
+      guideEl.style.color = '#9a3412';
+      guideEl.innerHTML = '📌 <strong>คำแนะนำ:</strong> กรุณาตรวจสอบระยะทางจากลิงก์ <a href="https://dohgis.doh.go.th/dohtotravel/" target="_blank" rel="noopener noreferrer" style="color:#0369a1; font-weight:700; text-decoration:underline;">dohgis.doh.go.th/dohtotravel</a> เพื่อนำระยะทางมากรอกในแท็บ 2 และ <strong>แนบไฟล์รายงานระยะทาง (PDF หรือรูปภาพ)</strong> ที่นี่ก่อนยื่นคำขอ (รายงานจะถูกพิมพ์แนบท้ายเอกสารขออนุญาตและสัญญายืมโดยอัตโนมัติ)';
+    }
+    statusEl.innerHTML = '<span style="color:#b45309; font-size:0.78rem;">⚠️ ยังไม่ได้แนบไฟล์รายงานระยะทางจากระบบกรมทางหลวง</span>';
+  }
+}
+
+window.handleDohReportFileChange = (input) => {
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+  const maxBytes = 5 * 1024 * 1024;
+  if (file.size > maxBytes) {
+    Swal.fire('ไฟล์มีขนาดใหญ่เกินไป', 'กรุณาแนบไฟล์ขนาดไม่เกิน 5 MB', 'warning');
+    input.value = '';
+    return;
+  }
+  const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+  const isImg = file.type.startsWith('image/');
+  if (!isPdf && !isImg) {
+    Swal.fire('รูปแบบไฟล์ไม่รองรับ', 'กรุณาแนบไฟล์ PDF หรือรูปภาพ (JPG/PNG) เท่านั้น', 'warning');
+    input.value = '';
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const rawDataUrl = ev.target.result;
+    if (isPdf) {
+      _dohDistanceReport = { fileName: file.name, mimeType: 'application/pdf', dataUrl: rawDataUrl };
+      renderDohReportStatusUI();
+    } else {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 1600;
+        let w = img.width, h = img.height;
+        if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        const compressed = canvas.toDataURL('image/jpeg', 0.85);
+        _dohDistanceReport = { fileName: file.name, mimeType: 'image/jpeg', dataUrl: compressed };
+        renderDohReportStatusUI();
+      };
+      img.src = rawDataUrl;
+    }
+  };
+  reader.readAsDataURL(file);
+};
+
+window.removeDohReportFile = () => {
+  _dohDistanceReport = null;
+  const inp = document.getElementById('travel-doh-report-file');
+  if (inp) inp.value = '';
+  renderDohReportStatusUI();
 };
 
 window.toggleVehicleFields = () => {
@@ -5930,6 +6015,10 @@ async function initTravelPage() {
   if (cbPer) cbPer.checked = false;
   const pCarsList = document.getElementById('travel-personal-cars-list');
   if (pCarsList) pCarsList.innerHTML = '';
+  _dohDistanceReport = null;
+  const dohFileInp = document.getElementById('travel-doh-report-file');
+  if (dohFileInp) dohFileInp.value = '';
+  renderDohReportStatusUI();
   const govPlateInp = document.getElementById('travel-gov-vehicle-plate');
   if (govPlateInp) govPlateInp.value = '';
   const drvInp = document.getElementById('travel-vehicle-driver');
@@ -6450,6 +6539,10 @@ window.openEditTravelForm = async (travelId) => {
         }
       }
     }
+    _dohDistanceReport = details.dohDistanceReport || null;
+    const dohFileEdit = document.getElementById('travel-doh-report-file');
+    if (dohFileEdit) dohFileEdit.value = '';
+    renderDohReportStatusUI();
     toggleVehicleFields();
     syncTravelExpenseGroups(true);
 
@@ -6656,6 +6749,24 @@ async function handleTravelSubmit(e) {
   const vState = getSelectedVehicleTypes();
   const vehicleType = vState.vehicleType;
   const personalCars = vState.usePersonal ? collectTab1PersonalCars() : [];
+
+  if (vState.usePersonal && (!_dohDistanceReport || !_dohDistanceReport.dataUrl)) {
+    switchTravelTab('travel-tab-memo');
+    const dohBox = document.getElementById('travel-doh-report-box');
+    if (dohBox) dohBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    Swal.fire({
+      icon: 'warning',
+      title: 'กรุณาแนบรายงานระยะทาง (DOHGIS)',
+      html: `กรณีเดินทางด้วย <strong>รถยนต์ส่วนตัว</strong> ต้องตรวจสอบระยะทางจากระบบกรมทางหลวงและแนบรายงานก่อนยื่นคำขอ<br><br>
+        <a href="https://dohgis.doh.go.th/dohtotravel/" target="_blank" rel="noopener noreferrer"
+           style="display:inline-block; background:#0284c7; color:#fff; padding:8px 16px; border-radius:6px; text-decoration:none; font-weight:600;">
+          🌐 เปิดระบบตรวจสอบระยะทาง DOHGIS
+        </a>`,
+      confirmButtonText: 'รับทราบและไปแนบไฟล์',
+      confirmButtonColor: '#d97706'
+    });
+    return;
+  }
   const govVehiclePlate = vState.useGov ? (document.getElementById('travel-gov-vehicle-plate')?.value?.trim() || '') : '';
   
   const hasLoan = document.getElementById('travel-has-loan')?.checked || false;
@@ -6783,6 +6894,7 @@ async function handleTravelSubmit(e) {
     vehicleTypes: vState.vehicleTypes,
     govVehiclePlate,
     personalCars,
+    dohDistanceReport: vState.usePersonal ? _dohDistanceReport : null,
     vehiclePlate: (vState.usePersonal && personalCars.length > 0) ? personalCars.map(c => c.plate).filter(Boolean).join(', ') : govVehiclePlate,
     vehicleDriver: vState.useGov ? (document.getElementById('travel-vehicle-driver')?.value?.trim() || '') : '',
     includeDriverExpenses: getGovCarDriverInfo().includeDriverExpenses,
