@@ -7357,6 +7357,11 @@ window.openClearanceModal = (reportId, travelId, budget) => {
   document.getElementById('clearance-travel-id').value = travelId;
   
   // Reset checks & inputs
+  const chk8708 = document.getElementById('chk-doc-form8708');
+  if (chk8708) chk8708.checked = true;
+  const sub8708 = document.getElementById('subform-form8708');
+  if (sub8708) sub8708.classList.remove('hidden');
+
   document.getElementById('chk-doc-replace').checked = false;
   document.getElementById('chk-doc-lodging').checked = false;
   document.getElementById('chk-doc-fuel').checked = false;
@@ -7510,7 +7515,144 @@ window.openClearanceModal = (reportId, travelId, budget) => {
   }
   
   recalculateClearanceTotals();
+  initForm8708Fields(report, reqDetails);
   document.getElementById('clearance-modal').classList.remove('hidden');
+};
+
+function normalizeDateForInput8708(val) {
+  if (!val) return '';
+  const m = String(val).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return '';
+  let y = parseInt(m[1], 10);
+  if (y > 2400) y -= 543;
+  return `${y}-${m[2]}-${m[3]}`;
+}
+
+function initForm8708Fields(report, reqDetails) {
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
+  const dest = (report && report.destination) || (reqDetails && reqDetails.destination) || '';
+  const distMatch = dest.match(/(?:อ\.|อำเภอ)\s*([^\s,]+)/);
+  const provMatch = dest.match(/(?:จ\.|จังหวัด)\s*([^\s,]+)/);
+
+  setVal('f8708-budget-type', '');
+  setVal('f8708-product-type', '');
+  setVal('f8708-order-no', (reqDetails && reqDetails.docNo) || '');
+  setVal('f8708-order-date', normalizeDateForInput8708((reqDetails && reqDetails.docDate) || (report && report.startDate) || ''));
+  setVal('f8708-district', distMatch ? distMatch[1] : '');
+  setVal('f8708-province', provMatch ? provMatch[1] : '');
+
+  setVal('f8708-dep-from', 'สำนักงาน');
+  setVal('f8708-dep-date', normalizeDateForInput8708(report && report.startDate));
+  setVal('f8708-dep-time', (reqDetails && reqDetails.depTime) || '06.00');
+  setVal('f8708-ret-to', 'สำนักงาน');
+  setVal('f8708-ret-date', normalizeDateForInput8708(report && report.endDate));
+  setVal('f8708-ret-time', (reqDetails && reqDetails.retTime) || '18.00');
+  setVal('f8708-receipt-count', '1');
+  setVal('f8708-note', '');
+
+  recalcForm8708Duration();
+  syncForm8708FromTravelers(report);
+
+  // Restore saved form8708 if re-clearing
+  const prevCl = (clearancesList || []).find(c => report && c.reportId === report.reportId);
+  if (prevCl && prevCl.details) {
+    try {
+      const pd = typeof prevCl.details === 'string' ? JSON.parse(prevCl.details) : prevCl.details;
+      if (pd && pd.form8708) {
+        const f = pd.form8708;
+        if (f.budgetType !== undefined) setVal('f8708-budget-type', f.budgetType);
+        if (f.productType !== undefined) setVal('f8708-product-type', f.productType);
+        if (f.orderNo !== undefined) setVal('f8708-order-no', f.orderNo);
+        if (f.orderDate !== undefined) setVal('f8708-order-date', f.orderDate);
+        if (f.district !== undefined) setVal('f8708-district', f.district);
+        if (f.province !== undefined) setVal('f8708-province', f.province);
+        if (f.depFrom !== undefined) setVal('f8708-dep-from', f.depFrom);
+        if (f.depDate !== undefined) setVal('f8708-dep-date', f.depDate);
+        if (f.depTime !== undefined) setVal('f8708-dep-time', f.depTime);
+        if (f.retTo !== undefined) setVal('f8708-ret-to', f.retTo);
+        if (f.retDate !== undefined) setVal('f8708-ret-date', f.retDate);
+        if (f.retTime !== undefined) setVal('f8708-ret-time', f.retTime);
+        if (f.totalDays !== undefined) setVal('f8708-total-days', f.totalDays);
+        if (f.totalHours !== undefined) setVal('f8708-total-hours', f.totalHours);
+        if (f.receiptCount !== undefined) setVal('f8708-receipt-count', f.receiptCount);
+        if (f.allowDesc !== undefined) setVal('f8708-allow-desc', f.allowDesc);
+        if (f.allowDays !== undefined) setVal('f8708-allow-days', f.allowDays);
+        if (f.allowAmt !== undefined) setVal('f8708-allow-amt', f.allowAmt);
+        if (f.rentDesc !== undefined) setVal('f8708-rent-desc', f.rentDesc);
+        if (f.rentDays !== undefined) setVal('f8708-rent-days', f.rentDays);
+        if (f.rentAmt !== undefined) setVal('f8708-rent-amt', f.rentAmt);
+        if (f.vehDesc !== undefined) setVal('f8708-veh-desc', f.vehDesc);
+        if (f.vehAmt !== undefined) setVal('f8708-veh-amt', f.vehAmt);
+        if (f.otherDesc !== undefined) setVal('f8708-other-desc', f.otherDesc);
+        if (f.otherAmt !== undefined) setVal('f8708-other-amt', f.otherAmt);
+        if (f.note !== undefined) setVal('f8708-note', f.note);
+        recalcForm8708Total();
+      }
+    } catch (_) {}
+  }
+}
+
+window.recalcForm8708Duration = () => {
+  const d1 = document.getElementById('f8708-dep-date')?.value;
+  const t1 = (document.getElementById('f8708-dep-time')?.value || '06.00').replace(':', '.');
+  const d2 = document.getElementById('f8708-ret-date')?.value;
+  const t2 = (document.getElementById('f8708-ret-time')?.value || '18.00').replace(':', '.');
+  if (!d1 || !d2) return;
+  const parseTime = (t) => {
+    const m = String(t).match(/(\d{1,2})[.:](\d{2})/);
+    return m ? { h: parseInt(m[1], 10), min: parseInt(m[2], 10) } : { h: 0, min: 0 };
+  };
+  const tm1 = parseTime(t1);
+  const tm2 = parseTime(t2);
+  const dt1 = new Date(`${d1}T${String(tm1.h).padStart(2, '0')}:${String(tm1.min).padStart(2, '0')}:00`);
+  const dt2 = new Date(`${d2}T${String(tm2.h).padStart(2, '0')}:${String(tm2.min).padStart(2, '0')}:00`);
+  if (isNaN(dt1.getTime()) || isNaN(dt2.getTime()) || dt2 < dt1) return;
+  const diffHoursTotal = Math.floor((dt2 - dt1) / (1000 * 60 * 60));
+  const days = Math.floor(diffHoursTotal / 24);
+  const hours = diffHoursTotal % 24;
+  const daysEl = document.getElementById('f8708-total-days');
+  const hrsEl = document.getElementById('f8708-total-hours');
+  if (daysEl) daysEl.value = days;
+  if (hrsEl) hrsEl.value = hours;
+};
+
+window.syncForm8708FromTravelers = (reportOpt) => {
+  let sumAllow = 0, sumRent = 0, sumVeh = 0, sumOther = 0;
+  document.querySelectorAll('#clearance-travelers-table-body tr').forEach(tr => {
+    sumAllow += parseFloat(tr.querySelector('.cl-trav-allowance')?.value) || 0;
+    sumRent += parseFloat(tr.querySelector('.cl-trav-rent')?.value) || 0;
+    sumVeh += parseFloat(tr.querySelector('.cl-trav-vehicle')?.value) || 0;
+    sumOther += parseFloat(tr.querySelector('.cl-trav-other')?.value) || 0;
+  });
+  const totalDaysVal = reportOpt ? (parseFloat(reportOpt.totalDays) || 1) : (parseFloat(document.getElementById('f8708-total-days')?.value) || 1);
+  const nightsVal = Math.max(0, totalDaysVal - 1);
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+
+  setVal('f8708-allow-desc', sumAllow > 0 ? 'เบี้ยเลี้ยงเดินทาง' : '');
+  setVal('f8708-allow-days', sumAllow > 0 ? totalDaysVal : 0);
+  setVal('f8708-allow-amt', round2(sumAllow));
+
+  setVal('f8708-rent-desc', sumRent > 0 ? 'ค่าเช่าที่พัก' : '');
+  setVal('f8708-rent-days', sumRent > 0 ? nightsVal : 0);
+  setVal('f8708-rent-amt', round2(sumRent));
+
+  setVal('f8708-veh-desc', sumVeh > 0 ? 'ค่าพาหนะเดินทาง' : '');
+  setVal('f8708-veh-amt', round2(sumVeh));
+
+  setVal('f8708-other-desc', sumOther > 0 ? 'ค่าใช้จ่ายอื่น ๆ' : '');
+  setVal('f8708-other-amt', round2(sumOther));
+
+  recalcForm8708Total();
+};
+
+window.recalcForm8708Total = () => {
+  const a = parseFloat(document.getElementById('f8708-allow-amt')?.value) || 0;
+  const r = parseFloat(document.getElementById('f8708-rent-amt')?.value) || 0;
+  const v = parseFloat(document.getElementById('f8708-veh-amt')?.value) || 0;
+  const o = parseFloat(document.getElementById('f8708-other-amt')?.value) || 0;
+  const tot = round2(a + r + v + o);
+  const el = document.getElementById('f8708-grand-total');
+  if (el) el.textContent = tot.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 };
 
 function addTravelerClearanceRow(name, position, allowance = 0, rent = 0, vehicle = 0, other = 0) {
@@ -7637,7 +7779,40 @@ window.handleClearanceSubmit = async (e) => {
     total: round2((parseFloat(document.getElementById('clearance-fuel-km').value) || 0) * getPersonalCarRatePerKm())
   };
   
+  const hasForm8708 = document.getElementById('chk-doc-form8708')?.checked !== false;
+  const getVal = (id) => (document.getElementById(id)?.value ?? '').trim();
+  const form8708 = {
+    budgetType: getVal('f8708-budget-type'),
+    productType: getVal('f8708-product-type'),
+    orderNo: getVal('f8708-order-no'),
+    orderDate: getVal('f8708-order-date'),
+    district: getVal('f8708-district'),
+    province: getVal('f8708-province'),
+    depFrom: getVal('f8708-dep-from'),
+    depDate: getVal('f8708-dep-date'),
+    depTime: getVal('f8708-dep-time'),
+    retTo: getVal('f8708-ret-to'),
+    retDate: getVal('f8708-ret-date'),
+    retTime: getVal('f8708-ret-time'),
+    totalDays: parseFloat(getVal('f8708-total-days')) || 0,
+    totalHours: parseFloat(getVal('f8708-total-hours')) || 0,
+    receiptCount: parseInt(getVal('f8708-receipt-count'), 10) || 0,
+    allowDesc: getVal('f8708-allow-desc'),
+    allowDays: parseFloat(getVal('f8708-allow-days')) || 0,
+    allowAmt: parseFloat(getVal('f8708-allow-amt')) || 0,
+    rentDesc: getVal('f8708-rent-desc'),
+    rentDays: parseFloat(getVal('f8708-rent-days')) || 0,
+    rentAmt: parseFloat(getVal('f8708-rent-amt')) || 0,
+    vehDesc: getVal('f8708-veh-desc'),
+    vehAmt: parseFloat(getVal('f8708-veh-amt')) || 0,
+    otherDesc: getVal('f8708-other-desc'),
+    otherAmt: parseFloat(getVal('f8708-other-amt')) || 0,
+    note: getVal('f8708-note')
+  };
+
   const details = {
+    hasForm8708,
+    form8708,
     hasReplace,
     replaceItems,
     hasLodging,

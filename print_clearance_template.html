@@ -166,10 +166,43 @@
       background: #0f766e;
     }
 
-    .loader {
+        .loader {
       text-align: center;
       padding: 50px;
       font-size: 18px;
+    }
+
+    .box-chk {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border: 1px solid #000;
+      text-align: center;
+      line-height: 9px;
+      font-size: 9pt;
+      vertical-align: middle;
+      margin-right: 2px;
+    }
+
+    .circle-chk {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border: 1px solid #000;
+      border-radius: 50%;
+      text-align: center;
+      line-height: 9px;
+      font-size: 8pt;
+      vertical-align: middle;
+      margin-right: 2px;
+    }
+
+    .f8708-line {
+      border-bottom: 1px dotted #000;
+      display: inline-block;
+      padding: 0 4px;
+      min-height: 16px;
+      vertical-align: bottom;
     }
   </style>
 </head>
@@ -844,6 +877,161 @@
         by111Tbody.appendChild(sumTr);
         
         document.getElementById('by111-total-text').textContent = numToThaiBath(sumGrand);
+
+        // --- FORM 8708 (2-Page A4 Portrait) ---
+        const showForm8708 = clDetails.hasForm8708 !== false;
+        if (showForm8708) {
+          document.getElementById('page-8708-p1').classList.remove('hidden');
+          document.getElementById('page-8708-p2').classList.remove('hidden');
+          document.getElementById('page-by111').classList.add('page-break');
+
+          let execSigners = {
+            director: 'นายกเชษฐ์ กิ่งชนะ',
+            director_title: 'ผู้อำนวยการวิทยาลัยสารพัดช่างน่าน',
+            deputy_strategy: 'นายนิพนธ์ ร่องพืช',
+            deputy_strategy_title: 'รองผู้อำนวยการฝ่ายยุทธศาสตร์และแผนงาน',
+            deputy_resources: 'นายวิทยา ปันโน',
+            deputy_resources_title: 'รองผู้อำนวยการฝ่ายบริหารทรัพยากร'
+          };
+          try {
+            const sRes = await fetch(`${API_BASE_URL}/api/settings`);
+            if (sRes.ok) {
+              const sData = await sRes.json();
+              if (sData && sData.executive_signers) {
+                const parsed = typeof sData.executive_signers === 'string' ? JSON.parse(sData.executive_signers) : sData.executive_signers;
+                if (parsed) execSigners = { ...execSigners, ...parsed };
+              }
+            }
+          } catch (_) {}
+
+          document.getElementById('f8708-deputy-strategy-name').textContent = execSigners.deputy_strategy || 'นายนิพนธ์ ร่องพืช';
+          document.getElementById('f8708-deputy-strategy-title').textContent = execSigners.deputy_strategy_acting
+            ? `ครูทำหน้าที่ ${execSigners.deputy_strategy_title || 'รองผู้อำนวยการฝ่ายยุทธศาสตร์และแผนงาน'}`
+            : (execSigners.deputy_strategy_title || 'รองผู้อำนวยการฝ่ายยุทธศาสตร์และแผนงาน');
+
+          document.getElementById('f8708-deputy-res-name').textContent = execSigners.deputy_resources || 'นายวิทยา ปันโน';
+          document.getElementById('f8708-deputy-res-title').innerHTML = execSigners.deputy_resources_acting
+            ? `ครูทำหน้าที่<br>${execSigners.deputy_resources_title || 'รองผู้อำนวยการฝ่ายบริหารทรัพยากร'}`
+            : (execSigners.deputy_resources_title || 'รองผู้อำนวยการฝ่ายบริหารทรัพยากร');
+
+          document.getElementById('f8708-director-name').textContent = execSigners.director || 'นายกเชษฐ์ กิ่งชนะ';
+          document.getElementById('f8708-director-title').textContent = execSigners.director_title || 'ผู้อำนวยการวิทยาลัยสารพัดช่างน่าน';
+
+          const splitDateParts = (val) => {
+            if (!val) return { d: '', m: '', y: '' };
+            const months = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+            const dt = new Date(val);
+            if (isNaN(dt.getTime())) return { d: '', m: '', y: '' };
+            return { d: String(dt.getDate()), m: months[dt.getMonth()], y: String(dt.getFullYear() + 543) };
+          };
+
+          const f = clDetails.form8708 || {};
+          if (f.budgetType === 'bk') document.getElementById('f8708-chk-bk').textContent = '✓';
+          if (f.budgetType === 'subsidy') document.getElementById('f8708-chk-sub').textContent = '✓';
+          if (f.productType === 'ปวช.') document.getElementById('f8708-chk-pvc').textContent = '✓';
+          if (f.productType === 'ปวส.') document.getElementById('f8708-chk-pvs').textContent = '✓';
+          if (f.productType === 'ระยะสั้น') document.getElementById('f8708-chk-short').textContent = '✓';
+
+          const loanParts = splitDateParts(reqDetails && reqDetails.docDate);
+          const loanNoStr = (reqDetails && reqDetails.loan && reqDetails.loan.docNo) || (contractNo !== '........................' ? contractNo : '');
+          const borrowedVal = parseFloat(cl.totalBorrowed) || (reqDetails && reqDetails.loan ? parseFloat(reqDetails.loan.loanAmount) : 0) || 0;
+
+          document.getElementById('f8708-loan-no').textContent = loanNoStr;
+          document.getElementById('f8708-loan-d').textContent = loanParts.d;
+          document.getElementById('f8708-loan-m').textContent = loanParts.m;
+          document.getElementById('f8708-loan-y').textContent = loanParts.y;
+          document.getElementById('f8708-borrower').textContent = cl.fullName || '';
+          document.getElementById('f8708-borrowed-amt').textContent = borrowedVal > 0 ? borrowedVal.toLocaleString('en-US', { minimumFractionDigits: 2 }) : '';
+
+          document.getElementById('f8708-p2-loan-no').textContent = loanNoStr;
+          document.getElementById('f8708-p2-loan-d').textContent = loanParts.d;
+          document.getElementById('f8708-p2-loan-m').textContent = loanParts.m;
+          document.getElementById('f8708-p2-loan-y').textContent = loanParts.y;
+
+          const docParts = splitDateParts(cl.createdAt);
+          document.getElementById('f8708-doc-d').textContent = docParts.d;
+          document.getElementById('f8708-doc-m').textContent = docParts.m;
+          document.getElementById('f8708-doc-y').textContent = docParts.y;
+
+          document.getElementById('f8708-order-no').textContent = f.orderNo || (reqDetails && reqDetails.docNo) || '';
+          document.getElementById('f8708-order-date').textContent = (f.orderDate || (reqDetails && reqDetails.docDate)) ? formatDateThai(f.orderDate || reqDetails.docDate) : '';
+          document.getElementById('f8708-req-name').textContent = cl.fullName || '';
+          document.getElementById('f8708-req-pos').textContent = (reqDetails && reqDetails.requesterPosition) || 'ครู';
+          document.getElementById('f8708-req-dept').textContent = (reqDetails && reqDetails.department) || 'วิทยาลัยสารพัดช่างน่าน';
+
+          const compList = (clDetails.travelers || []).filter(tr => tr.name && tr.name.trim() !== (cl.fullName || '').trim());
+          document.getElementById('f8708-companions').textContent = compList.length > 0 ? `${compList[0].name}${compList.length > 1 ? ` และคณะ (${compList.length} คน)` : ''}` : '-';
+          document.getElementById('f8708-subject').textContent = (report && report.subject) || '';
+
+          const rawDest = (report && report.destination) || '';
+          document.getElementById('f8708-dest').textContent = rawDest;
+          document.getElementById('f8708-dist').textContent = f.district || '';
+          document.getElementById('f8708-prov').textContent = f.province || extractThaiProvince(rawDest) || '';
+
+          const depFrom = f.depFrom || 'สำนักงาน';
+          if (depFrom === 'บ้านพัก') document.getElementById('f8708-dep-home').textContent = '✓';
+          else if (depFrom === 'ประเทศไทย') document.getElementById('f8708-dep-thai').textContent = '✓';
+          else document.getElementById('f8708-dep-office').textContent = '✓';
+
+          const retTo = f.retTo || 'สำนักงาน';
+          if (retTo === 'บ้านพัก') document.getElementById('f8708-ret-home').textContent = '✓';
+          else if (retTo === 'ประเทศไทย') document.getElementById('f8708-ret-thai').textContent = '✓';
+          else document.getElementById('f8708-ret-office').textContent = '✓';
+
+          const depParts = splitDateParts(f.depDate || (report && report.startDate));
+          const retParts = splitDateParts(f.retDate || (report && report.endDate));
+          document.getElementById('f8708-dep-d').textContent = depParts.d;
+          document.getElementById('f8708-dep-m').textContent = depParts.m;
+          document.getElementById('f8708-dep-y').textContent = depParts.y;
+          document.getElementById('f8708-dep-t').textContent = f.depTime || '';
+
+          document.getElementById('f8708-ret-d').textContent = retParts.d;
+          document.getElementById('f8708-ret-m').textContent = retParts.m;
+          document.getElementById('f8708-ret-y').textContent = retParts.y;
+          document.getElementById('f8708-ret-t').textContent = f.retTime || '';
+
+          document.getElementById('f8708-tot-days').textContent = f.totalDays !== undefined ? String(f.totalDays) : String((report && report.totalDays) || '');
+          document.getElementById('f8708-tot-hours').textContent = f.totalHours !== undefined ? String(f.totalHours) : '0';
+
+          if (compList.length > 0) document.getElementById('f8708-for-group').textContent = '✓';
+          else document.getElementById('f8708-for-self').textContent = '✓';
+
+          const allowAmt = f.allowAmt !== undefined ? parseFloat(f.allowAmt) : sumAllowance;
+          const rentAmt = f.rentAmt !== undefined ? parseFloat(f.rentAmt) : sumRent;
+          const vehAmt = f.vehAmt !== undefined ? parseFloat(f.vehAmt) : sumVehicle;
+          const otherAmt = f.otherAmt !== undefined ? parseFloat(f.otherAmt) : sumOther;
+          const grand8708 = allowAmt + rentAmt + vehAmt + otherAmt;
+
+          const fmtMoney = (v) => v > 0 ? v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
+          document.getElementById('f8708-allow-desc').textContent = f.allowDesc || (allowAmt > 0 ? 'เบี้ยเลี้ยงเดินทาง' : '');
+          document.getElementById('f8708-allow-days').textContent = allowAmt > 0 ? (f.allowDays || (report && report.totalDays) || '') : '';
+          document.getElementById('f8708-allow-amt').textContent = fmtMoney(allowAmt);
+
+          document.getElementById('f8708-rent-desc').textContent = f.rentDesc || (rentAmt > 0 ? 'ค่าเช่าที่พัก' : '');
+          document.getElementById('f8708-rent-days').textContent = rentAmt > 0 ? (f.rentDays || '') : '';
+          document.getElementById('f8708-rent-amt').textContent = fmtMoney(rentAmt);
+
+          document.getElementById('f8708-veh-desc').textContent = f.vehDesc || (vehAmt > 0 ? 'ค่าพาหนะเดินทาง' : '');
+          document.getElementById('f8708-veh-amt').textContent = fmtMoney(vehAmt);
+
+          document.getElementById('f8708-other-desc').textContent = f.otherDesc || (otherAmt > 0 ? 'ค่าใช้จ่ายอื่น ๆ' : '');
+          document.getElementById('f8708-other-amt').textContent = fmtMoney(otherAmt);
+
+          document.getElementById('f8708-grand-total').textContent = grand8708.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          document.getElementById('f8708-grand-total-thai').textContent = numToThaiBath(grand8708);
+          document.getElementById('f8708-receipt-cnt').textContent = f.receiptCount !== undefined ? String(f.receiptCount) : '1';
+
+          document.getElementById('f8708-sig-name').textContent = cl.fullName || '';
+          document.getElementById('f8708-sig-pos').textContent = (reqDetails && reqDetails.requesterPosition) || 'ครู';
+
+          document.getElementById('f8708-rcpt-amt').textContent = grand8708.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          document.getElementById('f8708-rcpt-thai').textContent = numToThaiBath(grand8708);
+          if (compList.length === 0) {
+            document.getElementById('f8708-rcpt-name').textContent = cl.fullName || '';
+            document.getElementById('f8708-rcpt-pos').textContent = (reqDetails && reqDetails.requesterPosition) || 'ครู';
+          }
+          document.getElementById('f8708-p2-note').textContent = f.note || '';
+        }
 
         // --- PAGE 2: บก. 42 (Optional) ---
         if (clDetails.hasReplace) {

@@ -2771,22 +2771,154 @@
         
         <!-- Checklist of proof documents to check/toggle -->
         <div style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 16px; border-radius: 8px;">
-          <span style="font-weight: 700; color: #334155; font-size: 0.95rem; display: block; margin-bottom: 12px;">เลือกเอกสารหลักฐานเพิ่มเติมที่ต้องการจัดทำ</span>
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;">
+          <span style="font-weight: 700; color: #334155; font-size: 0.95rem; display: block; margin-bottom: 12px;">เลือกเอกสารหลักฐานที่ต้องการจัดทำ</span>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;">
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 0.9rem; cursor: pointer; font-weight: 600; color: #0f766e;">
+              <input type="checkbox" id="chk-doc-form8708" checked onchange="toggleClearanceSubform('subform-form8708', this.checked)">
+              <span>1. แบบฟอร์มรายงานการเดินทางไปราชการ (แบบ 8708)</span>
+            </label>
             <label style="display: flex; align-items: center; gap: 8px; font-size: 0.9rem; cursor: pointer;">
               <input type="checkbox" id="chk-doc-replace" onchange="toggleClearanceSubform('subform-replace', this.checked)">
-              <span>ใบรับรองแทนใบเสร็จ (บก. 42)</span>
+              <span>2. ใบรับรองแทนใบเสร็จ (บก. 42)</span>
             </label>
             <label style="display: flex; align-items: center; gap: 8px; font-size: 0.9rem; cursor: pointer;">
               <input type="checkbox" id="chk-doc-lodging" onchange="toggleClearanceSubform('subform-lodging', this.checked)">
-              <span>ใบรับรองค่าที่พักเหมาจ่าย</span>
+              <span>3. ใบรับรองค่าที่พักเหมาจ่าย</span>
             </label>
             <label style="display: flex; align-items: center; gap: 8px; font-size: 0.9rem; cursor: pointer;">
               <input type="checkbox" id="chk-doc-fuel" onchange="toggleClearanceSubform('subform-fuel', this.checked)">
-              <span>ใบแนบค่าชดเชยน้ำมัน</span>
+              <span>4. ใบแนบค่าชดเชยน้ำมัน</span>
             </label>
           </div>
           <span style="display: block; font-size: 11px; color: #0d9488; margin-top: 8px;">* หมายเหตุ: ระบบจะจัดทำ <strong>"หลักฐานการจ่ายเงินเดินทางไปราชการ (บก. 111)"</strong> ให้เป็นใบหน้าสรุปทุกครั้งโดยอัตโนมัติ</span>
+        </div>
+
+        <!-- Subform 0: แบบฟอร์มรายงานการเดินทางไปราชการ (แบบ 8708 - 2 หน้า A4) -->
+        <div id="subform-form8708" style="border: 1px solid #99f6e4; padding: 16px; border-radius: 8px; background: #ffffff;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px; border-bottom: 1px solid #ccfbf1; padding-bottom:6px;">
+            <h4 style="font-weight: 700; color: #0f766e; font-size: 0.95rem; margin:0;">📋 1. ข้อมูลแบบฟอร์มรายงานการเดินทางไปราชการ (ใบเบิกค่าใช้จ่าย แบบ 8708)</h4>
+            <button type="button" class="btn btn-outline btn-xs" onclick="syncForm8708FromTravelers()" style="font-size:0.78rem; padding:4px 10px; color:#0f766e; border-color:#5eead4;">🔄 ดึงยอดรวมจากตาราง บก. 111</button>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 12px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" style="font-size:0.8rem;">แหล่งเงิน (กรอบบน)</label>
+              <select id="f8708-budget-type" class="form-input form-input-sm">
+                <option value="">-- ไม่ระบุ --</option>
+                <option value="bk">เงินนอกงบประมาณ (บกศ.)</option>
+                <option value="subsidy">เงินอุดหนุน</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" style="font-size:0.8rem;">ผลผลิต (กรอบบน)</label>
+              <select id="f8708-product-type" class="form-input form-input-sm">
+                <option value="">-- ไม่ระบุ --</option>
+                <option value="ปวช.">ปวช.</option>
+                <option value="ปวส.">ปวส.</option>
+                <option value="ระยะสั้น">ระยะสั้น</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" style="font-size:0.8rem;">ตามคำสั่ง/บันทึก ที่</label>
+              <input type="text" id="f8708-order-no" class="form-input form-input-sm" placeholder="เลขที่คำสั่ง/บันทึก...">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" style="font-size:0.8rem;">ลงวันที่คำสั่ง/บันทึก</label>
+              <input type="date" id="f8708-order-date" class="form-input form-input-sm">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" style="font-size:0.8rem;">อำเภอ (สถานที่ไปราชการ)</label>
+              <input type="text" id="f8708-district" class="form-input form-input-sm" placeholder="เช่น เมืองแพร่">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" style="font-size:0.8rem;">จังหวัด</label>
+              <input type="text" id="f8708-province" class="form-input form-input-sm" placeholder="เช่น แพร่">
+            </div>
+          </div>
+
+          <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:10px; margin-bottom:12px;">
+            <div style="font-size:0.82rem; font-weight:700; color:#334155; margin-bottom:8px;">🕒 วัน-เวลา ออกเดินทาง และ กลับถึง (กรอกเพิ่มเติมได้หากคำขอเดิมไม่ได้ระบุ)</div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 8px;">
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" style="font-size:0.78rem;">ออกเดินทางจาก</label>
+                <select id="f8708-dep-from" class="form-input form-input-sm">
+                  <option value="สำนักงาน">สำนักงาน</option>
+                  <option value="บ้านพัก">บ้านพัก</option>
+                  <option value="ประเทศไทย">ประเทศไทย</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" style="font-size:0.78rem;">ตั้งแต่วันที่</label>
+                <input type="date" id="f8708-dep-date" class="form-input form-input-sm" onchange="recalcForm8708Duration()">
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" style="font-size:0.78rem;">เวลาออกเดินทาง (น.)</label>
+                <input type="text" id="f8708-dep-time" class="form-input form-input-sm" placeholder="เช่น 06.00" value="06.00" onchange="recalcForm8708Duration()">
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" style="font-size:0.78rem;">กลับถึง</label>
+                <select id="f8708-ret-to" class="form-input form-input-sm">
+                  <option value="สำนักงาน">สำนักงาน</option>
+                  <option value="บ้านพัก">บ้านพัก</option>
+                  <option value="ประเทศไทย">ประเทศไทย</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" style="font-size:0.78rem;">ถึงวันที่</label>
+                <input type="date" id="f8708-ret-date" class="form-input form-input-sm" onchange="recalcForm8708Duration()">
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" style="font-size:0.78rem;">เวลากลับถึง (น.)</label>
+                <input type="text" id="f8708-ret-time" class="form-input form-input-sm" placeholder="เช่น 18.00" value="18.00" onchange="recalcForm8708Duration()">
+              </div>
+            </div>
+            <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap; font-size:0.82rem;">
+              <span>รวมเวลาไปราชการครั้งนี้:</span>
+              <div style="display:flex; align-items:center; gap:4px;">
+                <input type="number" id="f8708-total-days" class="form-input form-input-sm" style="width:70px; text-align:center;" min="0" value="1">
+                <span>วัน</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:4px;">
+                <input type="number" id="f8708-total-hours" class="form-input form-input-sm" style="width:70px; text-align:center;" min="0" value="0">
+                <span>ชั่วโมง</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:4px; margin-left:auto;">
+                <span>หลักฐานที่ส่งมาด้วย:</span>
+                <input type="number" id="f8708-receipt-count" class="form-input form-input-sm" style="width:70px; text-align:center;" min="0" value="1">
+                <span>ฉบับ</span>
+              </div>
+            </div>
+          </div>
+
+          <div style="font-size:0.82rem; font-weight:700; color:#334155; margin-bottom:6px;">💵 รายละเอียดค่าใช้จ่ายเบื้องต้นในแบบ 8708 (แก้ไขยอดเงินให้ตรงตามจ่ายจริงได้)</div>
+          <div style="display:grid; grid-template-columns: 2fr 90px 120px; gap:8px; align-items:center; margin-bottom:6px;">
+            <input type="text" id="f8708-allow-desc" class="form-input form-input-sm" placeholder="ค่าเบี้ยเลี้ยงเดินทางประเภท...">
+            <input type="number" id="f8708-allow-days" class="form-input form-input-sm" placeholder="วัน" min="0" value="0">
+            <input type="number" id="f8708-allow-amt" class="form-input form-input-sm" placeholder="รวม (บาท)" min="0" step="0.01" value="0" onchange="recalcForm8708Total()">
+          </div>
+          <div style="display:grid; grid-template-columns: 2fr 90px 120px; gap:8px; align-items:center; margin-bottom:6px;">
+            <input type="text" id="f8708-rent-desc" class="form-input form-input-sm" placeholder="ค่าเช่าที่พักประเภท...">
+            <input type="number" id="f8708-rent-days" class="form-input form-input-sm" placeholder="วัน/คืน" min="0" value="0">
+            <input type="number" id="f8708-rent-amt" class="form-input form-input-sm" placeholder="รวม (บาท)" min="0" step="0.01" value="0" onchange="recalcForm8708Total()">
+          </div>
+          <div style="display:grid; grid-template-columns: 2fr 90px 120px; gap:8px; align-items:center; margin-bottom:6px;">
+            <input type="text" id="f8708-veh-desc" class="form-input form-input-sm" placeholder="ค่าพาหนะ...">
+            <span style="font-size:0.75rem; color:#94a3b8; text-align:center;">-</span>
+            <input type="number" id="f8708-veh-amt" class="form-input form-input-sm" placeholder="รวม (บาท)" min="0" step="0.01" value="0" onchange="recalcForm8708Total()">
+          </div>
+          <div style="display:grid; grid-template-columns: 2fr 90px 120px; gap:8px; align-items:center; margin-bottom:8px;">
+            <input type="text" id="f8708-other-desc" class="form-input form-input-sm" placeholder="ค่าใช้จ่ายอื่นๆ...">
+            <span style="font-size:0.75rem; color:#94a3b8; text-align:center;">-</span>
+            <input type="number" id="f8708-other-amt" class="form-input form-input-sm" placeholder="รวม (บาท)" min="0" step="0.01" value="0" onchange="recalcForm8708Total()">
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-top:1px dashed #cbd5e1; padding-top:8px;">
+            <div style="flex:1; min-width:220px;">
+              <input type="text" id="f8708-note" class="form-input form-input-sm" placeholder="หมายเหตุเพิ่มเติม (แสดงในหน้า 2 แบบ 8708 ถ้ามี)...">
+            </div>
+            <div style="font-weight:700; color:#0f766e; font-size:0.95rem;">
+              รวมทั้งสิ้น (แบบ 8708): <span id="f8708-grand-total">0.00</span> บาท
+            </div>
+          </div>
         </div>
 
         <!-- Subform 1: ใบรับรองแทนใบเสร็จ (บก. 42) -->
@@ -2964,7 +3096,7 @@
   </div>
 
   <!-- Load Custom JS logic -->
-  <script src="app.js?v=94.0"></script>
+  <script src="app.js?v=95.0"></script>
 
   <script>
     window.startKeycloakLogin = function(e) {
