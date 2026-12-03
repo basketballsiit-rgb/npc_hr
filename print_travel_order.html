@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>คำสั่งไปราชการ - วิทยาลัยสารพัดช่างน่าน</title>
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <style>
+    @font-face {
+      font-family: 'TH Sarabun New';
+      src: local('TH Sarabun New'), local('THSarabunNew'), url('fonts/THSarabunNew.ttf') format('truetype');
+      font-weight: normal;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'TH Sarabun New';
+      src: local('TH Sarabun New Bold'), local('THSarabunNew-Bold'), url('fonts/THSarabunNew-Bold.ttf') format('truetype');
+      font-weight: bold;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'TH Sarabun PSK';
+      src: local('TH Sarabun PSK'), local('THSarabunPSK'), local('TH Sarabun New'), local('THSarabunNew'), url('fonts/THSarabunNew.ttf') format('truetype');
+      font-weight: normal;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'TH Sarabun PSK';
+      src: local('TH Sarabun PSK Bold'), local('THSarabunPSK-Bold'), local('TH Sarabun New Bold'), local('THSarabunNew-Bold'), url('fonts/THSarabunNew-Bold.ttf') format('truetype');
+      font-weight: bold;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    body {
+      font-family: 'TH Sarabun PSK', 'TH Sarabun New', 'Sarabun', sans-serif;
+      background: #f1f5f9;
+      color: #000000;
+      margin: 0;
+      padding: 0;
+      font-size: 16pt;
+      line-height: 1.32;
+    }
+
+    .no-print-bar {
+      background: #ffffff;
+      padding: 12px;
+      text-align: center;
+      border-bottom: 1px solid #cbd5e1;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .btn-print {
+      background: #0d9488;
+      color: #ffffff;
+      border: none;
+      padding: 8px 20px;
+      font-size: 15px;
+      font-family: inherit;
+      font-weight: bold;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .btn-print:hover {
+      background: #0f766e;
+    }
+
+    .a4-saraban {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 16px auto;
+      padding: 20mm 20mm 20mm 30mm;
+      box-sizing: border-box;
+      background: #ffffff;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+    }
+
+    .garuda-wrap {
+      text-align: center;
+      margin-bottom: 6px;
+    }
+    .garuda-wrap img {
+      height: 30mm;
+      width: auto;
+      display: inline-block;
+    }
+
+    .order-header {
+      text-align: center;
+      line-height: 1.28;
+      margin-bottom: 4px;
+    }
+
+    .order-divider {
+      text-align: center;
+      letter-spacing: 2px;
+      margin: 4px 0 8px 0;
+    }
+
+    .saraban-para {
+      text-indent: 2.5cm;
+      text-align: justify;
+      text-justify: inter-word;
+      margin-bottom: 6px;
+    }
+
+    .traveler-table {
+      width: 100%;
+      border: none;
+      border-collapse: collapse;
+      margin: 4px 0 6px 0;
+      font-size: 16pt;
+      line-height: 1.28;
+    }
+    .traveler-table td {
+      border: none;
+      padding: 1px 4px;
+      vertical-align: top;
+    }
+
+    .order-date-line {
+      margin-top: 10px;
+      padding-left: 36%;
+    }
+
+    .signer-block {
+      margin-top: 42px;
+      margin-left: 42%;
+      text-align: center;
+      line-height: 1.3;
+    }
+
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+      body {
+        background: #ffffff;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .a4-saraban {
+        width: 210mm;
+        min-height: 297mm;
+        margin: 0;
+        padding: 20mm 20mm 20mm 30mm !important;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="no-print-bar no-print">
+    <button class="btn-print" onclick="window.print()">🖨️ พิมพ์คำสั่งไปราชการ (PDF / เครื่องพิมพ์)</button>
+  </div>
+
+  <div id="loading-msg" style="text-align:center; padding:40px; font-size:18pt;">กำลังโหลดเอกสารคำสั่งไปราชการ...</div>
+
+  <div id="order-sheet" class="a4-saraban" style="display:none;">
+    <div class="garuda-wrap">
+      <img src="garuda.png" alt="ตราครุฑ">
+    </div>
+
+    <div class="order-header">
+      <div>คำสั่งวิทยาลัยสารพัดช่างน่าน</div>
+      <div>ที่ &nbsp;<span id="ord-number"></span></div>
+      <div>เรื่อง &nbsp;<span id="ord-subject"></span></div>
+    </div>
+
+    <div class="order-divider">------------------------------------------------</div>
+
+    <div id="ord-intro" class="saraban-para"></div>
+    <div id="ord-authority" class="saraban-para"></div>
+
+    <table id="ord-travelers-table" class="traveler-table" style="display:none;">
+      <tbody id="ord-travelers-body"></tbody>
+    </table>
+
+    <div id="ord-closing" class="saraban-para" style="text-indent: 0; display:none;"></div>
+    <div id="ord-effective" class="saraban-para"></div>
+
+    <div class="order-date-line">
+      สั่ง ณ วันที่ <span id="ord-date-thai"></span>
+    </div>
+
+    <div class="signer-block">
+      <div>(<span id="ord-signer-name"></span>)</div>
+      <div id="ord-signer-title"></div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE_URL = !window.location.origin.includes('service.npc.ac.th')
+      ? `http://${window.location.hostname || 'localhost'}:5000`
+      : 'https://service.npc.ac.th/npc_eleve_backend';
+
+    function toThaiDigits(val) {
+      const th = ['๐','๑','๒','๓','๔','๕','๖','๗','๘','๙'];
+      return String(val ?? '').replace(/[0-9]/g, d => th[parseInt(d, 10)]);
+    }
+
+    function formatDateThaiFull(dateStr, withPrefix = true) {
+      if (!dateStr) return '..........';
+      const months = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+      const d = new Date(dateStr);
+      if (isNaN(d.getTime())) return toThaiDigits(dateStr);
+      const day = toThaiDigits(d.getDate());
+      const month = months[d.getMonth()];
+      const year = toThaiDigits(d.getFullYear() + 543);
+      return withPrefix ? `${day} ${month} พ.ศ. ${year}` : `${day} ${month} ${year}`;
+    }
+
+    function splitFirstLastName(fullName) {
+      const parts = String(fullName || '').trim().split(/\s+/);
+      if (parts.length <= 1) return { first: parts[0] || '', last: '' };
+      return { first: parts.slice(0, -1).join(' '), last: parts[parts.length - 1] };
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      const params = new URLSearchParams(window.location.search);
+      const orderId = params.get('orderId');
+      if (!orderId) {
+        document.getElementById('loading-msg').textContent = '❌ ไม่พบรหัสคำสั่ง (orderId)';
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/travel-orders?orderId=${encodeURIComponent(orderId)}`);
+        if (!res.ok) throw new Error('ไม่สามารถโหลดข้อมูลคำสั่งไปราชการได้');
+        const rows = await res.json();
+        if (!rows || rows.length === 0) throw new Error('ไม่พบข้อมูลคำสั่งไปราชการ');
+        const ord = rows[0];
+
+        document.title = `คำสั่งที่ ${ord.orderNumber || ''} - ${ord.subject || 'คำสั่งไปราชการ'}`;
+        document.getElementById('ord-number').textContent = toThaiDigits(ord.orderNumber || '');
+        document.getElementById('ord-subject').textContent = toThaiDigits(ord.subject || '');
+        document.getElementById('ord-intro').textContent = toThaiDigits(ord.introText || '');
+        document.getElementById('ord-authority').textContent = toThaiDigits(ord.authorityText || '');
+
+        let travelers = [];
+        try {
+          travelers = ord.travelersJson ? JSON.parse(ord.travelersJson) : [];
+        } catch (_) {}
+
+        if (Array.isArray(travelers) && travelers.length > 1) {
+          const tbl = document.getElementById('ord-travelers-table');
+          const tbody = document.getElementById('ord-travelers-body');
+          tbl.style.display = 'table';
+          tbody.innerHTML = travelers.map((t, idx) => {
+            const nm = splitFirstLastName(t.name);
+            return `<tr>
+              <td style="width: 14%; text-align: right; padding-right: 10px;">${toThaiDigits(idx + 1)}.</td>
+              <td style="width: 24%;">${nm.first}</td>
+              <td style="width: 20%;">${nm.last}</td>
+              <td style="width: 12%;">ตำแหน่ง</td>
+              <td style="width: 30%;">${toThaiDigits(t.position || 'ครู')}</td>
+            </tr>`;
+          }).join('');
+        }
+
+        if (ord.closingText && ord.closingText.trim()) {
+          const clEl = document.getElementById('ord-closing');
+          clEl.style.display = 'block';
+          clEl.textContent = toThaiDigits(ord.closingText);
+        }
+
+        document.getElementById('ord-effective').textContent = toThaiDigits(ord.effectiveText || '');
+        document.getElementById('ord-date-thai').textContent = formatDateThaiFull(ord.orderDate, true);
+        document.getElementById('ord-signer-name').textContent = ord.signerName || 'นายกเชษฐ์ กิ่งชนะ';
+        document.getElementById('ord-signer-title').textContent = ord.signerTitle || 'ผู้อำนวยการวิทยาลัยสารพัดช่างน่าน';
+
+        document.getElementById('loading-msg').style.display = 'none';
+        document.getElementById('order-sheet').style.display = 'block';
+
+        if (params.get('auto') === 'true') {
+          if (document.fonts && document.fonts.ready) await document.fonts.ready;
+          setTimeout(() => window.print(), 600);
+        }
+      } catch (err) {
+        document.getElementById('loading-msg').textContent = `❌ ${err.message}`;
+      }
+    });
+  </script>
+</body>
+</html>

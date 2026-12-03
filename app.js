@@ -252,6 +252,8 @@ async function enterModule(pageId, adminOnly) {
     loadAdminSettingsPage();
   } else if (pageId === 'travel-rates-settings-page') {
     loadTravelRatesSettingsPage();
+  } else if (pageId === 'travel-order-page') {
+    initTravelOrderPage();
   }
 }
 
@@ -441,7 +443,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const urlParams = new URLSearchParams(window.location.search);
     const targetPage = urlParams.get('page');
     if (targetPage) {
-      const isAdminPage = ['approval-page', 'user-management-page', 'admin-settings-page', 'travel-rates-settings-page'].includes(targetPage);
+      const isAdminPage = ['approval-page', 'user-management-page', 'admin-settings-page', 'travel-rates-settings-page', 'travel-order-page'].includes(targetPage);
       enterModule(targetPage, isAdminPage);
     } else {
       loadDashboardData();
@@ -942,7 +944,8 @@ function buildNavigation() {
         { text: 'รายงานสรุปการลา', icon: '📊', page: 'report-page', action: loadReportPage },
         { text: 'จัดการผู้ใช้งาน', icon: '⚙️', page: 'user-management-page', action: loadUserManagementPage },
         { text: 'ตั้งค่าปีงบประมาณ', icon: '🔧', page: 'admin-settings-page', action: loadAdminSettingsPage },
-        { text: 'ตั้งค่าเบี้ยเลี้ยง/ค่าที่พัก', icon: '💰', page: 'travel-rates-settings-page', action: loadTravelRatesSettingsPage }
+        { text: 'ตั้งค่าเบี้ยเลี้ยง/ค่าที่พัก', icon: '💰', page: 'travel-rates-settings-page', action: loadTravelRatesSettingsPage },
+        { text: 'ออกคำสั่งไปราชการ', icon: '📜', page: 'travel-order-page', action: initTravelOrderPage }
       );
     }
   }
@@ -955,7 +958,7 @@ function buildNavigation() {
   }
 
   sidebarItems.forEach(item => {
-    const isAdminOnly = ['attendance-page', 'approval-page', 'report-page', 'user-management-page', 'admin-settings-page', 'travel-rates-settings-page'].includes(item.page);
+    const isAdminOnly = ['attendance-page', 'approval-page', 'report-page', 'user-management-page', 'admin-settings-page', 'travel-rates-settings-page', 'travel-order-page'].includes(item.page);
     const dLink = document.createElement('a');
     dLink.innerHTML = `<span style="font-size: 1.15rem; width: 24px; text-align: center;">${item.icon}</span> <span>${item.text}</span>`;
     dLink.className = 'nav-link';
@@ -6268,6 +6271,7 @@ async function loadTravelHistory() {
             ${approveBlock}
             <div style="display:flex; gap:4px; flex-wrap:wrap; justify-content:center; align-items:center;">
               ${clearanceBtn}
+              <button class="btn btn-outline btn-xs" onclick="goToIssueTravelOrder('${t.travelId}')" style="padding:3px 6px; font-size:10px; color:#0f766e; border-color:#5eead4; display:inline-flex; align-items:center; gap:2px;">📜 ออกคำสั่ง</button>
               ${printBtn}
               <button class="btn btn-outline btn-xs" onclick="openEditTravelForm('${t.travelId}')" style="padding:3px 6px; font-size:10px; color:#4f46e5; border-color:#818cf8; display:inline-flex; align-items:center; gap:2px;">✏️ แก้ไข</button>
               <button class="btn btn-outline btn-xs" onclick="deleteTravelRecord('${t.travelId}')" style="padding:3px 6px; font-size:10px; color:#ef4444; border-color:#fca5a5; display:inline-flex; align-items:center; gap:2px;">🗑️ ลบ</button>
@@ -9472,5 +9476,348 @@ window.syncEmailsFromNpcJob = async () => {
     loadUserManagementPage();
   } catch (err) {
     showError('เกิดข้อผิดพลาดในการเชื่อมต่อระบบ: ' + err.message);
+  }
+};
+
+
+// ==========================================
+// TRAVEL ORDERS (ระบบออกคำสั่งไปราชการ)
+// ==========================================
+let travelOrdersList = [];
+let travelRequestsForOrder = [];
+
+window.goToIssueTravelOrder = async (travelId) => {
+  showPage('travel-order-page');
+  await initTravelOrderPage(travelId);
+};
+
+window.initTravelOrderPage = async (preselectTravelId) => {
+  if (!currentUser || currentUser.role !== 'admin') return;
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const urlTravelId = preselectTravelId || (urlParams.get('page') === 'travel-order-page' ? urlParams.get('travelId') : '');
+
+  // Load executive signer (Director) from settings
+  try {
+    const sRes = await fetch(`${API_BASE_URL}/api/settings`);
+    if (sRes.ok) {
+      const sData = await sRes.json();
+      if (sData && sData.executive_signers) {
+        const parsed = typeof sData.executive_signers === 'string' ? JSON.parse(sData.executive_signers) : sData.executive_signers;
+        if (parsed && parsed.director) document.getElementById('ord-signer-name-input').value = parsed.director;
+        if (parsed && parsed.director_title) document.getElementById('ord-signer-title-input').value = parsed.director_title;
+      }
+    }
+  } catch (_) {}
+
+  // Load travel requests dropdown
+  try {
+    const tRes = await fetch(`${API_BASE_URL}/api/travel`);
+    if (tRes.ok) {
+      travelRequestsForOrder = await tRes.json();
+      const sel = document.getElementById('ord-travel-select');
+      if (sel) {
+        sel.innerHTML = '<option value="">-- เลือกคำขอไปราชการ --</option>';
+        travelRequestsForOrder.forEach(t => {
+          const opt = document.createElement('option');
+          opt.value = t.travelId;
+          opt.textContent = `${t.fullName} - ${t.subject} (${formatDate(t.startDate)})`;
+          sel.appendChild(opt);
+        });
+      }
+    }
+  } catch (_) {}
+
+  await loadTravelOrdersList();
+  await resetTravelOrderForm();
+
+  if (urlTravelId) {
+    const existingOrder = travelOrdersList.find(o => o.travelId === urlTravelId);
+    if (existingOrder) {
+      editTravelOrder(existingOrder.orderId);
+    } else {
+      const sel = document.getElementById('ord-travel-select');
+      if (sel) sel.value = urlTravelId;
+      onSelectTravelForOrder(urlTravelId);
+    }
+  }
+};
+
+window.fetchNextTravelOrderNumber = async () => {
+  const yearEl = document.getElementById('ord-year-input');
+  const seqEl = document.getElementById('ord-seq-input');
+  const yr = (yearEl && yearEl.value.trim()) || String(new Date().getFullYear() + 543);
+  if (yearEl && !yearEl.value) yearEl.value = yr;
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/travel-orders/next-number?year=${encodeURIComponent(yr)}`);
+    if (res.ok) {
+      const data = await res.json();
+      if (seqEl && data.nextSeq) seqEl.value = data.nextSeq;
+    }
+  } catch (_) {}
+};
+
+window.resetTravelOrderForm = async () => {
+  document.getElementById('ord-edit-id').value = '';
+  const sel = document.getElementById('ord-travel-select');
+  if (sel) sel.value = '';
+  const nowBE = String(new Date().getFullYear() + 543);
+  document.getElementById('ord-year-input').value = nowBE;
+  document.getElementById('ord-date-input').value = new Date().toISOString().split('T')[0];
+  document.getElementById('ord-subject-input').value = '';
+  document.getElementById('ord-intro-input').value = '';
+  document.getElementById('ord-authority-input').value = 'อาศัยอำนาจตามคำสั่ง สำนักงานคณะกรรมการการอาชีวศึกษา ที่ ๑๐๒๘/๒๕๕๗ เรื่องการมอบอำนาจให้ผู้อำนวยการวิทยาลัยและผู้อำนวยการวิทยาลัยสังกัดสถาบันการอาชีวศึกษาปฏิบัติราชการแทนเลขาธิการคณะกรรมการการอาชีวศึกษา (เกี่ยวกับงานบุคคลากร) ลงวันที่ ๘ สิงหาคม ๒๕๕๗ ข้อ ๒ วิทยาลัยสารพัดช่างน่าน จึงอนุมัติให้';
+  document.getElementById('ord-travelers-container').innerHTML = '';
+  document.getElementById('ord-closing-input').value = '';
+  document.getElementById('ord-effective-input').value = '';
+  await fetchNextTravelOrderNumber();
+};
+
+window.addOrderTravelerRow = (name = '', position = '') => {
+  const container = document.getElementById('ord-travelers-container');
+  if (!container) return;
+  const row = document.createElement('div');
+  row.style.cssText = 'display:grid; grid-template-columns: 1.4fr 1.2fr auto; gap:8px; align-items:center;';
+  row.innerHTML = `
+    <input type="text" class="form-input form-input-sm ord-trav-name" placeholder="ชื่อ - สกุล" value="${escapeHtml(name)}">
+    <input type="text" class="form-input form-input-sm ord-trav-pos" placeholder="ตำแหน่ง" value="${escapeHtml(position)}">
+    <button type="button" class="btn btn-outline btn-xs" onclick="this.parentElement.remove()" style="color:#ef4444; border-color:#fca5a5; padding:4px 8px;">✕</button>
+  `;
+  container.appendChild(row);
+};
+
+window.onSelectTravelForOrder = (travelId) => {
+  if (!travelId) return;
+  const t = travelRequestsForOrder.find(x => x.travelId === travelId);
+  if (!t) return;
+
+  let details = {};
+  try { details = typeof t.details === 'string' ? JSON.parse(t.details) : (t.details || {}); } catch (_) {}
+
+  const mainPos = t.requesterPosition || details.requesterPosition || 'ครู';
+  const travelers = [{ name: t.fullName, position: mainPos }];
+  if (Array.isArray(details.travelers)) {
+    details.travelers.forEach(tr => {
+      if (tr && tr.name && tr.name.trim() !== t.fullName.trim()) {
+        travelers.push({ name: tr.name.trim(), position: tr.position || 'ครู' });
+      }
+    });
+  }
+  if (details.vehicleDriver && details.vehicleDriver.trim()) {
+    const drv = details.vehicleDriver.trim();
+    if (!travelers.some(tr => tr.name === drv)) {
+      travelers.push({ name: drv, position: 'พนักงานขับรถ' });
+    }
+  }
+
+  // Build date range text
+  const startTxt = formatDateThai(t.startDate);
+  const endTxt = formatDateThai(t.endDate);
+  const dateRangeTxt = (t.startDate === t.endDate)
+    ? `ในวันที่ ${startTxt}`
+    : `ในระหว่างวันที่ ${startTxt} ถึงวันที่ ${endTxt}`;
+
+  // Build vehicle & budget phrase
+  let vehiclePhrase = '';
+  const legs = (details.vehicleData && Array.isArray(details.vehicleData.legs)) ? details.vehicleData.legs : [];
+  const personalLeg = legs.find(l => l.type === 'personal_car');
+  const govLeg = legs.find(l => l.type === 'gov_car');
+  if (personalLeg || t.vehicleType === 'personal' || t.vehicleType === 'gov+personal') {
+    const plate = (personalLeg && personalLeg.plate) || (details.personalCars && details.personalCars[0] && details.personalCars[0].plate) || '';
+    vehiclePhrase = `ด้วยรถยนต์ส่วนตัว${plate ? ` หมายเลขทะเบียน ${plate}` : ''}`;
+  } else if (govLeg || t.vehicleType === 'gov') {
+    const plate = (govLeg && govLeg.plate) || details.govCarPlate || '';
+    vehiclePhrase = `ด้วยรถยนต์ราชการ${plate ? ` หมายเลขทะเบียน ${plate}` : ''}`;
+  } else {
+    vehiclePhrase = 'ด้วยรถโดยสารประจำทาง';
+  }
+
+  let budgetPhrase = '';
+  const hasExpense = parseFloat(t.budget) > 0 || details.expenseType === 'claim' || details.expenseType === 'project-claim';
+  if (hasExpense) {
+    budgetPhrase = 'โดยเบิกค่าเบี้ยเลี้ยง ค่าที่พัก และค่าพาหนะ/ค่าน้ำมันเชื้อเพลิง ในการเดินทางไปราชการจากเงินงบประมาณและหรือเงินรายได้สถานศึกษา';
+  }
+
+  const refDocPhrase = details.docNo
+    ? ` ตามหนังสือที่ ${details.docNo}${details.docDate ? ` ลงวันที่ ${formatDateThai(details.docDate)}` : ''}`
+    : '';
+
+  const container = document.getElementById('ord-travelers-container');
+  container.innerHTML = '';
+  travelers.forEach(tr => addOrderTravelerRow(tr.name, tr.position));
+
+  if (travelers.length <= 1) {
+    // Single traveler layout (matches Image 1)
+    document.getElementById('ord-subject-input').value = `ให้${mainPos}เดินทางไปราชการ`;
+    document.getElementById('ord-intro-input').value = `ด้วยวิทยาลัยสารพัดช่างน่าน มีความประสงค์ ให้${mainPos}เดินทางไปราชการ เพื่อ${t.subject} ${dateRangeTxt} ณ ${t.destination}${refDocPhrase}`;
+    document.getElementById('ord-authority-input').value = `อาศัยอำนาจตามคำสั่ง สำนักงานคณะกรรมการการอาชีวศึกษา ที่ ๑๐๒๘/๒๕๕๗ เรื่องการมอบอำนาจให้ผู้อำนวยการวิทยาลัยและผู้อำนวยการวิทยาลัยสังกัดสถาบันการอาชีวศึกษาปฏิบัติราชการแทนเลขาธิการคณะกรรมการการอาชีวศึกษา (เกี่ยวกับงานบุคคลากร) ลงวันที่ ๘ สิงหาคม ๒๕๕๗ ข้อ ๒ วิทยาลัยสารพัดช่างน่าน จึงอนุมัติให้ ${t.fullName} ตำแหน่ง ${mainPos} เดินทางไปราชการดังกล่าว ${vehiclePhrase} ${budgetPhrase}`.trim();
+    document.getElementById('ord-closing-input').value = '';
+  } else {
+    // Multiple travelers layout (matches Image 2)
+    const uniquePos = [...new Set(travelers.map(tr => tr.position).filter(Boolean))];
+    const groupTitle = uniquePos.slice(0, 3).join(' ') + (uniquePos.length > 3 ? ` และ${uniquePos[uniquePos.length - 1]}` : '');
+    document.getElementById('ord-subject-input').value = `ให้${groupTitle || 'ข้าราชการครูและบุคลากรทางการศึกษา'}เดินทางไปราชการ`;
+    document.getElementById('ord-intro-input').value = `ด้วยวิทยาลัยสารพัดช่างน่าน มีความประสงค์ ให้${groupTitle || 'ข้าราชการครูและบุคลากร'}เดินทางไปราชการ เพื่อ${t.subject} ${dateRangeTxt} ณ ${t.destination}${refDocPhrase}`;
+    document.getElementById('ord-authority-input').value = 'อาศัยอำนาจตามคำสั่ง สำนักงานคณะกรรมการการอาชีวศึกษา ที่ ๑๐๒๘/๒๕๕๗ เรื่องการมอบอำนาจให้ผู้อำนวยการวิทยาลัยและผู้อำนวยการวิทยาลัยสังกัดสถาบันการอาชีวศึกษาปฏิบัติราชการแทนเลขาธิการคณะกรรมการการอาชีวศึกษา (เกี่ยวกับงานบุคคลากร) ลงวันที่ ๘ สิงหาคม ๒๕๕๗ ข้อ ๒ วิทยาลัยสารพัดช่างน่าน จึงอนุมัติให้';
+    document.getElementById('ord-closing-input').value = `เดินทางไปราชการดังกล่าว ${vehiclePhrase} ${budgetPhrase}`.trim();
+  }
+
+  document.getElementById('ord-effective-input').value = `ทั้งนี้ ตั้งแต่วันที่ ${startTxt} ถึงวันที่ ${endTxt}`;
+};
+
+window.saveTravelOrder = async (andPrint = false) => {
+  const orderId = document.getElementById('ord-edit-id').value.trim();
+  const travelId = document.getElementById('ord-travel-select').value || null;
+  const orderSeq = parseInt(document.getElementById('ord-seq-input').value, 10) || 1;
+  const orderYear = document.getElementById('ord-year-input').value.trim() || String(new Date().getFullYear() + 543);
+  const orderNumber = `${orderSeq} / ${orderYear}`;
+  const orderDate = document.getElementById('ord-date-input').value;
+  const subject = document.getElementById('ord-subject-input').value.trim();
+  const introText = document.getElementById('ord-intro-input').value.trim();
+  const authorityText = document.getElementById('ord-authority-input').value.trim();
+  const closingText = document.getElementById('ord-closing-input').value.trim();
+  const effectiveText = document.getElementById('ord-effective-input').value.trim();
+  const signerName = document.getElementById('ord-signer-name-input').value.trim();
+  const signerTitle = document.getElementById('ord-signer-title-input').value.trim();
+
+  if (!subject || !introText) {
+    Swal.fire('ข้อมูลไม่ครบ', 'กรุณาระบุเรื่องและข้อความคำสั่งก่อนบันทึก', 'warning');
+    return;
+  }
+
+  const travelers = [];
+  document.querySelectorAll('#ord-travelers-container > div').forEach(row => {
+    const name = row.querySelector('.ord-trav-name')?.value.trim();
+    const position = row.querySelector('.ord-trav-pos')?.value.trim();
+    if (name) travelers.push({ name, position: position || 'ครู' });
+  });
+
+  showLoading('กำลังบันทึกคำสั่งไปราชการ...');
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/travel-orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        orderId: orderId || undefined,
+        travelId,
+        orderNumber,
+        orderYear,
+        orderSeq,
+        orderDate,
+        subject,
+        introText,
+        authorityText,
+        travelersJson: JSON.stringify(travelers),
+        closingText,
+        effectiveText,
+        signerName,
+        signerTitle,
+        createdBy: currentUser.userId
+      })
+    });
+    const data = await res.json();
+    if (data.success) {
+      Swal.fire('สำเร็จ', data.message, 'success');
+      await loadTravelOrdersList();
+      if (andPrint && data.orderId) {
+        printTravelOrder(data.orderId);
+      }
+      await resetTravelOrderForm();
+    } else {
+      showError(data.message || 'บันทึกไม่สำเร็จ');
+    }
+  } catch (err) {
+    showError('เกิดข้อผิดพลาด: ' + err.message);
+  }
+};
+
+async function loadTravelOrdersList() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/travel-orders`);
+    if (res.ok) {
+      travelOrdersList = await res.json();
+      renderTravelOrdersTable();
+    }
+  } catch (_) {}
+}
+
+window.renderTravelOrdersTable = () => {
+  const tbody = document.getElementById('travel-orders-table-body');
+  if (!tbody) return;
+  const q = (document.getElementById('ord-search-input')?.value || '').trim().toLowerCase();
+  const rows = (travelOrdersList || []).filter(o =>
+    !q || `${o.orderNumber} ${o.subject} ${o.travelersJson}`.toLowerCase().includes(q)
+  );
+  if (rows.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" class="text-center" style="padding:16px; color:var(--neutral-400);">ยังไม่มีคำสั่งไปราชการที่ออกในระบบ</td></tr>';
+    return;
+  }
+  tbody.innerHTML = rows.map(o => {
+    let tCount = 0;
+    try { tCount = (JSON.parse(o.travelersJson || '[]')).length; } catch (_) {}
+    return `<tr>
+      <td style="font-weight:700; color:#0f766e;">ที่ ${escapeHtml(o.orderNumber || '-')}</td>
+      <td>${formatDate(o.orderDate)}</td>
+      <td style="font-weight:600;">${escapeHtml(o.subject || '-')}</td>
+      <td style="text-align:center;">${tCount || 1} คน</td>
+      <td style="text-align:center;">
+        <div style="display:flex; gap:4px; justify-content:center; flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-xs" onclick="editTravelOrder('${escapeHtml(o.orderId)}')" style="padding:3px 8px; font-size:0.75rem;">✏️ แก้ไข</button>
+          <button type="button" class="btn btn-primary btn-xs" onclick="printTravelOrder('${escapeHtml(o.orderId)}')" style="background:#0d9488; border-color:#0d9488; padding:3px 8px; font-size:0.75rem;">🖨️ พิมพ์</button>
+          <button type="button" class="btn btn-outline btn-xs" onclick="deleteTravelOrder('${escapeHtml(o.orderId)}')" style="color:#ef4444; border-color:#fca5a5; padding:3px 8px; font-size:0.75rem;">🗑️</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+};
+
+window.editTravelOrder = (orderId) => {
+  const o = (travelOrdersList || []).find(x => x.orderId === orderId);
+  if (!o) return;
+  document.getElementById('ord-edit-id').value = o.orderId;
+  const sel = document.getElementById('ord-travel-select');
+  if (sel) sel.value = o.travelId || '';
+  document.getElementById('ord-seq-input').value = o.orderSeq || 1;
+  document.getElementById('ord-year-input').value = o.orderYear || String(new Date().getFullYear() + 543);
+  document.getElementById('ord-date-input').value = o.orderDate || '';
+  document.getElementById('ord-subject-input').value = o.subject || '';
+  document.getElementById('ord-intro-input').value = o.introText || '';
+  document.getElementById('ord-authority-input').value = o.authorityText || '';
+  document.getElementById('ord-closing-input').value = o.closingText || '';
+  document.getElementById('ord-effective-input').value = o.effectiveText || '';
+  document.getElementById('ord-signer-name-input').value = o.signerName || '';
+  document.getElementById('ord-signer-title-input').value = o.signerTitle || '';
+  const container = document.getElementById('ord-travelers-container');
+  container.innerHTML = '';
+  try {
+    const arr = JSON.parse(o.travelersJson || '[]');
+    arr.forEach(tr => addOrderTravelerRow(tr.name, tr.position));
+  } catch (_) {}
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+window.printTravelOrder = (orderId) => {
+  window.open(`print_travel_order.html?v=1.0&orderId=${encodeURIComponent(orderId)}`, '_blank');
+};
+
+window.deleteTravelOrder = async (orderId) => {
+  const conf = await Swal.fire({
+    title: 'ยืนยันการลบคำสั่ง?',
+    text: 'ข้อมูลคำสั่งนี้จะถูกลบออกจากทะเบียน',
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonText: 'ลบคำสั่ง',
+    cancelButtonText: 'ยกเลิก'
+  });
+  if (!conf.isConfirmed) return;
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/travel-orders/${encodeURIComponent(orderId)}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (data.success) {
+      Swal.fire('ลบแล้ว', data.message, 'success');
+      await loadTravelOrdersList();
+    }
+  } catch (err) {
+    showError(err.message);
   }
 };

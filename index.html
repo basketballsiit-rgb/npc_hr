@@ -1392,6 +1392,122 @@
         </div>
       </div>
 
+      <!-- Travel Orders Page (Admin Only) -->
+      <div id="travel-order-page" class="page hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:20px;">
+          <div>
+            <h1 style="font-size:1.8rem; font-weight:700; color:var(--neutral-800); margin:0 0 6px 0;">📜 ออกคำสั่งไปราชการ</h1>
+            <p style="font-size:0.92rem; color:#64748b; margin:0;">ออกคำสั่งวิทยาลัยสารพัดช่างน่าน รันเลขที่คำสั่งอัตโนมัติ ดึงข้อมูลจากคำขอไปราชการ แก้ไขข้อความได้ และพิมพ์ตามระเบียบงานสารบรรณ (TH Sarabun)</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" onclick="resetTravelOrderForm()" class="btn btn-outline" style="padding:8px 14px; font-size:0.88rem;">➕ สร้างคำสั่งใหม่</button>
+          </div>
+        </div>
+
+        <div class="glass-card" style="padding:20px; margin-bottom:24px;">
+          <input type="hidden" id="ord-edit-id" value="">
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:14px; background:#f8fafc; padding:14px; border-radius:10px; border:1px solid #e2e8f0;">
+            <div class="form-group" style="margin-bottom:0; grid-column: 1 / -1;">
+              <label class="form-label" style="font-weight:700;">1. เลือกรายการขอไปราชการเพื่อดึงข้อมูลอัตโนมัติ (หรือกรอกเองด้านล่าง)</label>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <select id="ord-travel-select" class="form-input" style="flex:1; min-width:260px;" onchange="onSelectTravelForOrder(this.value)">
+                  <option value="">-- เลือกคำขอไปราชการ --</option>
+                </select>
+                <button type="button" class="btn btn-outline" onclick="onSelectTravelForOrder(document.getElementById('ord-travel-select').value)" style="white-space:nowrap;">📥 ดึงข้อมูลใหม่</button>
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">เลขที่คำสั่ง (รันอัตโนมัติ/กำหนดเองได้)</label>
+              <div style="display:flex; gap:6px;">
+                <input type="number" id="ord-seq-input" class="form-input" min="1" placeholder="เช่น 266" style="width:100px;">
+                <span style="align-self:center; font-weight:700;">/</span>
+                <input type="text" id="ord-year-input" class="form-input" placeholder="2569" style="width:90px;">
+                <button type="button" class="btn btn-outline btn-xs" onclick="fetchNextTravelOrderNumber()" title="รันเลขถัดไปอัตโนมัติ" style="white-space:nowrap; padding:4px 8px;">🔢 รันเลข</button>
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">สั่ง ณ วันที่</label>
+              <input type="date" id="ord-date-input" class="form-input">
+            </div>
+
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label">เรื่อง</label>
+              <input type="text" id="ord-subject-input" class="form-input" placeholder="เช่น ให้ข้าราชการครู...เดินทางไปราชการ">
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" style="font-weight:600;">ย่อหน้า 1 (ด้วยวิทยาลัยสารพัดช่างน่าน มีความประสงค์...)</label>
+              <textarea id="ord-intro-input" class="form-input" rows="3" placeholder="ด้วยวิทยาลัยสารพัดช่างน่าน มีความประสงค์..."></textarea>
+            </div>
+
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" style="font-weight:600;">ย่อหน้า 2 (อาศัยอำนาจตามคำสั่ง... จึงอนุมัติให้...)</label>
+              <textarea id="ord-authority-input" class="form-input" rows="3" placeholder="อาศัยอำนาจตามคำสั่ง สำนักงานคณะกรรมการการอาชีวศึกษา ที่ ๑๐๒๘/๒๕๕๗..."></textarea>
+            </div>
+
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <label class="form-label" style="margin:0; font-weight:700;">รายชื่อผู้เดินทาง (แสดงเป็นตารางลำดับข้อ ๑, ๒, ... เมื่อมีมากกว่า 1 คน)</label>
+                <button type="button" class="btn btn-outline btn-xs" onclick="addOrderTravelerRow()" style="padding:4px 10px;">➕ เพิ่มรายชื่อ</button>
+              </div>
+              <div id="ord-travelers-container" style="display:flex; flex-direction:column; gap:6px;"></div>
+            </div>
+
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" style="font-weight:600;">ข้อความต่อท้ายรายชื่อ (พาหนะ / ทะเบียนรถ / การเบิกงบประมาณ — สำหรับกรณีหลายคน)</label>
+              <textarea id="ord-closing-input" class="form-input" rows="2" placeholder="เดินทางไปราชการดังกล่าว ด้วยรถยนต์... โดยขอเบิกค่าเบี้ยเลี้ยง..."></textarea>
+            </div>
+
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:12px;">
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" style="font-weight:600;">ทั้งนี้ ตั้งแต่วันที่...</label>
+                <input type="text" id="ord-effective-input" class="form-input" placeholder="ทั้งนี้ ตั้งแต่วันที่ ... ถึงวันที่ ...">
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" style="font-weight:600;">ผู้ลงนาม (ดึงจากตั้งค่าผู้บริหาร)</label>
+                <input type="text" id="ord-signer-name-input" class="form-input" value="นายกเชษฐ์ กิ่งชนะ">
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" style="font-weight:600;">ตำแหน่งผู้ลงนาม</label>
+                <input type="text" id="ord-signer-title-input" class="form-input" value="ผู้อำนวยการวิทยาลัยสารพัดช่างน่าน">
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px; border-top:1px solid #e2e8f0; padding-top:14px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline" onclick="saveTravelOrder(false)">💾 บันทึกคำสั่ง</button>
+            <button type="button" class="btn btn-primary" onclick="saveTravelOrder(true)" style="background:#0d9488; border-color:#0d9488;">🖨️ บันทึกและพิมพ์คำสั่ง (TH Sarabun)</button>
+          </div>
+        </div>
+
+        <div class="glass-card" style="padding:20px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <h3 style="margin:0; font-size:1.1rem; font-weight:700;">📋 ทะเบียนคำสั่งไปราชการที่ออกแล้ว</h3>
+            <input type="text" id="ord-search-input" class="form-input form-input-sm" placeholder="🔍 ค้นหาเลขที่คำสั่ง / เรื่อง..." oninput="renderTravelOrdersTable()" style="max-width:260px;">
+          </div>
+          <div class="table-container">
+            <table class="custom-table" style="width:100%;">
+              <thead>
+                <tr>
+                  <th style="width:14%;">เลขที่คำสั่ง</th>
+                  <th style="width:14%;">สั่ง ณ วันที่</th>
+                  <th>เรื่อง</th>
+                  <th style="width:12%; text-align:center;">ผู้เดินทาง</th>
+                  <th style="width:22%; text-align:center;">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="travel-orders-table-body">
+                <tr><td colspan="5" class="text-center" style="padding:16px; color:var(--neutral-400);">กำลังโหลดข้อมูล...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
       <!-- Travel Allowance & Lodging Rates Settings Page (Admin Only) -->
       <div id="travel-rates-settings-page" class="page hidden">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:20px;">
@@ -3097,7 +3213,7 @@
   </div>
 
   <!-- Load Custom JS logic -->
-  <script src="app.js?v=99.0"></script>
+  <script src="app.js?v=100.0"></script>
 
   <script>
     window.startKeycloakLogin = function(e) {

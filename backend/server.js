@@ -3256,8 +3256,9 @@ app.post('/api/travel', async (req, res) => {
           ]
         },
         "footer": {
-          "type": "box", "layout": "vertical", "contents": [
-            { "type": "button", "style": "primary", "color": "#7c3aed", "action": { "type": "uri", "label": "กดเพื่อรับทราบ", "uri": `${finalFrontendUrl}index.html?page=travel-page` } }
+          "type": "box", "layout": "vertical", "spacing": "sm", "contents": [
+            { "type": "button", "style": "primary", "color": "#7c3aed", "action": { "type": "uri", "label": "กดเพื่อรับทราบ", "uri": `${finalFrontendUrl}index.html?page=travel-page` } },
+            { "type": "button", "style": "primary", "color": "#0d9488", "action": { "type": "uri", "label": "📜 ออกคำสั่งไปราชการ", "uri": `${finalFrontendUrl}index.html?page=travel-order-page&travelId=${travelId}` } }
           ]
         }
       };
@@ -4193,6 +4194,28 @@ app.get('/api/activities/participants/:activityId', async (req, res) => {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `);
 
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS travel_orders (
+        orderId VARCHAR(64) PRIMARY KEY,
+        travelId VARCHAR(64) NULL,
+        orderNumber VARCHAR(50) NULL,
+        orderYear VARCHAR(10) NULL,
+        orderSeq INT NULL,
+        orderDate DATE NULL,
+        subject TEXT NULL,
+        introText TEXT NULL,
+        authorityText TEXT NULL,
+        travelersJson LONGTEXT NULL,
+        closingText TEXT NULL,
+        effectiveText TEXT NULL,
+        signerName VARCHAR(255) NULL,
+        signerTitle VARCHAR(255) NULL,
+        createdBy VARCHAR(64) NULL,
+        createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updatedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `);
+
     try {
       const [spCount] = await db.query('SELECT COUNT(*) as cnt FROM special_days');
       if (spCount[0].cnt === 0) {
@@ -4208,6 +4231,100 @@ app.get('/api/activities/participants/:activityId', async (req, res) => {
     console.error('Error creating portal tables:', err.message);
   }
 })();
+
+// --- TRAVEL ORDERS (คำสั่งไปราชการ) ---
+app.get('/api/travel-orders/next-number', async (req, res) => {
+  try {
+    const nowYearBE = String(new Date().getFullYear() + 543);
+    const year = String(req.query.year || nowYearBE).trim();
+    const [rows] = await db.query(
+      'SELECT COALESCE(MAX(orderSeq), 0) AS maxSeq FROM travel_orders WHERE orderYear = ?',
+      [year]
+    );
+    const maxDbSeq = parseInt(rows[0]?.maxSeq, 10) || 0;
+    const baseKey = `travel_order_next_seq_${year}`;
+    const baseVal = parseInt(await getSettingValue(baseKey), 10) || 1;
+    const nextSeq = Math.max(maxDbSeq + 1, baseVal);
+    res.json({ success: true, year, nextSeq, orderNumber: `${nextSeq} / ${year}` });
+  } catch (err) {
+    console.error('Error getting next travel order number:', err.message);
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.get('/api/travel-orders', async (req, res) => {
+  const { orderId, travelId } = req.query;
+  try {
+    let rows;
+    if (orderId) {
+      [rows] = await db.query('SELECT * FROM travel_orders WHERE orderId = ?', [orderId]);
+    } else if (travelId) {
+      [rows] = await db.query('SELECT * FROM travel_orders WHERE travelId = ? ORDER BY createdAt DESC', [travelId]);
+    } else {
+      [rows] = await db.query('SELECT * FROM travel_orders ORDER BY CAST(orderYear AS UNSIGNED) DESC, orderSeq DESC, createdAt DESC');
+    }
+    rows.forEach(r => {
+      if (r.orderDate) r.orderDate = normalizeDateToAD(r.orderDate);
+    });
+    res.json(rows);
+  } catch (err) {
+    console.error('Error fetching travel orders:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/travel-orders', async (req, res) => {
+  const {
+    orderId, travelId, orderNumber, orderYear, orderSeq, orderDate,
+    subject, introText, authorityText, travelersJson, closingText,
+    effectiveText, signerName, signerTitle, createdBy
+  } = req.body;
+  try {
+    const id = orderId || require('crypto').randomUUID();
+    const yr = String(orderYear || (new Date().getFullYear() + 543)).trim();
+    const seq = parseInt(orderSeq, 10) || 1;
+    const oDate = orderDate ? normalizeDateToAD(orderDate) : normalizeDateToAD(new Date());
+
+    const [existing] = await db.query('SELECT orderId FROM travel_orders WHERE orderId = ?', [id]);
+    if (existing.length > 0) {
+      await db.query(
+        `UPDATE travel_orders
+         SET travelId = ?, orderNumber = ?, orderYear = ?, orderSeq = ?, orderDate = ?,
+             subject = ?, introText = ?, authorityText = ?, travelersJson = ?,
+             closingText = ?, effectiveText = ?, signerName = ?, signerTitle = ?
+         WHERE orderId = ?`,
+        [travelId || null, orderNumber, yr, seq, oDate, subject, introText, authorityText, travelersJson || '[]', closingText, effectiveText, signerName, signerTitle, id]
+      );
+    } else {
+      await db.query(
+        `INSERT INTO travel_orders (orderId, travelId, orderNumber, orderYear, orderSeq, orderDate, subject, introText, authorityText, travelersJson, closingText, effectiveText, signerName, signerTitle, createdBy)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [id, travelId || null, orderNumber, yr, seq, oDate, subject, introText, authorityText, travelersJson || '[]', closingText, effectiveText, signerName, signerTitle, createdBy || null]
+      );
+    }
+
+    // Advance next-seq setting if this order seq >= current setting
+    const baseKey = `travel_order_next_seq_${yr}`;
+    await db.query(
+      'INSERT INTO app_settings (settingKey, settingValue) VALUES (?, ?) ON DUPLICATE KEY UPDATE settingValue = GREATEST(CAST(settingValue AS UNSIGNED), ?)',
+      [baseKey, String(seq + 1), seq + 1]
+    ).catch(() => {});
+
+    res.json({ success: true, orderId: id, message: 'บันทึกคำสั่งไปราชการเรียบร้อยแล้ว' });
+  } catch (err) {
+    console.error('Error saving travel order:', err.message);
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.delete('/api/travel-orders/:orderId', async (req, res) => {
+  try {
+    await db.query('DELETE FROM travel_orders WHERE orderId = ?', [req.params.orderId]);
+    res.json({ success: true, message: 'ลบคำสั่งไปราชการเรียบร้อยแล้ว' });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
 
 // Global Express JSON error handler (prevents uncaught route errors from dropping connections)
 app.use((err, req, res, next) => {
