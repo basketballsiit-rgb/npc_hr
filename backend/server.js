@@ -3281,7 +3281,9 @@ app.get('/api/travel', async (req, res) => {
   try {
     let rows;
     const selectSql = `
-      SELECT td.*, u.position as requesterPosition, u.staffType as requesterStaffType
+      SELECT td.*, u.position as requesterPosition, u.staffType as requesterStaffType,
+             (SELECT COUNT(*) FROM travel_clearances tc WHERE tc.travelId = td.travelId) as clearanceCount,
+             (SELECT tc2.status FROM travel_clearances tc2 WHERE tc2.travelId = td.travelId ORDER BY tc2.createdAt DESC LIMIT 1) as clearanceStatus
       FROM travel_data td
       LEFT JOIN users u ON td.userId = u.userId
     `;

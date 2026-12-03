@@ -2693,6 +2693,9 @@ window.renderDashboardDetailTable = (tabName) => {
         ? `<strong>${budget.toLocaleString('th-TH')}</strong><br><small style="color:${hasClear ? '#0d9488' : '#d97706'};">${hasClear ? `เคลียร์แล้ว ${cleared.toLocaleString('th-TH')}` : 'ยังไม่เคลียร์'}</small>`
         : '<span style="color:#94a3b8;">ไม่เบิก/ไม่ยืม</span>';
       const badgeCls = r.status === 'อนุมัติ' ? 'badge-approved' : (r.status === 'ไม่อนุมัติ' ? 'badge-rejected' : 'badge-pending');
+      const clearBtn = (budget > 0 && !hasClear && r.status !== 'ไม่อนุมัติ')
+        ? `<button type="button" class="btn btn-primary btn-xs" onclick="goToTravelClearance('${escapeHtml(r.travelId)}', ${budget})" style="background:#0d9488; border-color:#0d9488; padding:3px 8px; font-size:0.75rem; white-space:nowrap;">💰 เคลียร์เงินยืม</button>`
+        : '';
       return `<tr>
         <td style="font-weight:600;">${escapeHtml(r.fullName || '-')}</td>
         <td><div style="font-weight:600;">${escapeHtml(r.subject || '-')}</div><small style="color:#64748b;">📍 ${escapeHtml(r.destination || '-')}</small></td>
@@ -2700,7 +2703,7 @@ window.renderDashboardDetailTable = (tabName) => {
         <td>${vLabel(r.vehicleType)}</td>
         <td style="text-align:right;">${budgetHtml}</td>
         <td><span class="badge ${badgeCls}">${escapeHtml(r.status || '-')}</span></td>
-        <td style="text-align:center;"><button type="button" class="btn btn-outline btn-xs" onclick="printTravelRequest('${escapeHtml(r.travelId)}')" style="padding:3px 8px; font-size:0.75rem;">🖨️ พิมพ์</button></td>
+        <td style="text-align:center;"><div style="display:flex; gap:4px; justify-content:center; flex-wrap:wrap;">${clearBtn}<button type="button" class="btn btn-outline btn-xs" onclick="printTravelRequest('${escapeHtml(r.travelId)}')" style="padding:3px 8px; font-size:0.75rem;">🖨️ พิมพ์</button></div></td>
       </tr>`;
     }).join('');
   } else if (tabName === 'activity') {
@@ -6228,6 +6231,21 @@ async function loadTravelHistory() {
 
       let actionHtml = '';
       const printBtn = `<button class="btn btn-outline btn-xs" onclick="printTravelRequest('${t.travelId}')" style="padding:3px 6px; font-size:10px; display:inline-flex; align-items:center; gap:2px;">🖨️ พิมพ์ใบขออนุมัติ</button>`;
+      const hasLoanAmt = (parseFloat(t.budget) > 0) || (details && details.hasLoan);
+      const loanAmtVal = parseFloat(t.budget) || (details && details.loan ? parseFloat(details.loan.loanAmount) : 0) || 0;
+      const clCount = parseInt(t.clearanceCount, 10) || 0;
+      let clearanceBtn = '';
+      if (hasLoanAmt && t.status !== 'ไม่อนุมัติ') {
+        if (clCount === 0) {
+          clearanceBtn = `<button class="btn btn-primary btn-xs" onclick="goToTravelClearance('${t.travelId}', ${loanAmtVal})" style="padding:3px 8px; font-size:10px; background:#0d9488; border-color:#0d9488; display:inline-flex; align-items:center; gap:2px; font-weight:600;">💰 เคลียร์เงินยืม</button>`;
+        } else if (t.clearanceStatus === 'ปฏิเสธ') {
+          clearanceBtn = `<button class="btn btn-primary btn-xs" onclick="goToTravelClearance('${t.travelId}', ${loanAmtVal})" style="padding:3px 8px; font-size:10px; background:#d97706; border-color:#d97706; display:inline-flex; align-items:center; gap:2px; font-weight:600;">💰 เคลียร์ใหม่</button>`;
+        } else if (t.clearanceStatus === 'อนุมัติแล้ว') {
+          clearanceBtn = `<span class="badge" style="font-size:10px; padding:2px 6px; background:#d1fae5; color:#065f46; border-radius:4px;">✅ เคลียร์เงินแล้ว</span>`;
+        } else {
+          clearanceBtn = `<span class="badge" style="font-size:10px; padding:2px 6px; background:#fef3c7; color:#92400e; border-radius:4px;">⏳ รอตรวจเคลียร์เงิน</span>`;
+        }
+      }
       
       if (currentUser.role === 'admin') {
         let approveBlock = '';
@@ -6250,7 +6268,8 @@ async function loadTravelHistory() {
         actionHtml = `
           <div style="display:flex; flex-direction:column; gap:4px; align-items:center;">
             ${approveBlock}
-            <div style="display:flex; gap:4px; flex-wrap:wrap; justify-content:center;">
+            <div style="display:flex; gap:4px; flex-wrap:wrap; justify-content:center; align-items:center;">
+              ${clearanceBtn}
               ${printBtn}
               <button class="btn btn-outline btn-xs" onclick="openEditTravelForm('${t.travelId}')" style="padding:3px 6px; font-size:10px; color:#4f46e5; border-color:#818cf8; display:inline-flex; align-items:center; gap:2px;">✏️ แก้ไข</button>
               <button class="btn btn-outline btn-xs" onclick="deleteTravelRecord('${t.travelId}')" style="padding:3px 6px; font-size:10px; color:#ef4444; border-color:#fca5a5; display:inline-flex; align-items:center; gap:2px;">🗑️ ลบ</button>
@@ -6264,6 +6283,7 @@ async function loadTravelHistory() {
         }
         actionHtml = `
           <div style="display:flex; gap:4px; flex-wrap:wrap; justify-content:center; align-items:center;">
+            ${clearanceBtn}
             ${printBtn}
             ${editBtn}
           </div>
@@ -7295,6 +7315,41 @@ window.toggleClearanceSubform = (subformId, isChecked) => {
 
 window.hideClearanceModal = () => {
   document.getElementById('clearance-modal').classList.add('hidden');
+};
+
+window.goToTravelClearance = async (travelId, budget) => {
+  showPage('travel-report-page');
+  await initTravelReportPage();
+
+  const existingReport = (reportsHistoryList || []).find(r => r.travelId === travelId);
+  if (existingReport) {
+    let reqDetails = null;
+    try {
+      if (existingReport.travelRequestDetails) reqDetails = JSON.parse(existingReport.travelRequestDetails);
+    } catch (e) {}
+    const amt = parseFloat(budget) || parseFloat(existingReport.budget) || (reqDetails && reqDetails.loan ? parseFloat(reqDetails.loan.loanAmount) : 0) || 0;
+    openClearanceModal(existingReport.reportId, travelId, amt);
+    return;
+  }
+
+  const select = document.getElementById('report-travel-select');
+  if (select && Array.from(select.options).some(o => o.value === travelId)) {
+    select.value = travelId;
+    handleReportTravelSelect(travelId);
+    Swal.fire({
+      icon: 'info',
+      title: 'กรุณาบันทึกรายงานผลการไปราชการก่อน',
+      text: 'ระบบเลือกรายการไปราชการให้แล้ว เมื่อบันทึกรายงานเสร็จจะสามารถกดปุ่มเคลียร์เงินยืมได้ทันที',
+      confirmButtonText: 'รับทราบ'
+    });
+  } else {
+    Swal.fire({
+      icon: 'info',
+      title: 'ยังไม่มีรายงานผลการไปราชการ',
+      text: 'ผู้ขอไปราชการต้องบันทึกรายงานผลการไปราชการก่อน จึงจะสามารถดำเนินการเคลียร์เงินยืมได้',
+      confirmButtonText: 'รับทราบ'
+    });
+  }
 };
 
 window.openClearanceModal = (reportId, travelId, budget) => {
