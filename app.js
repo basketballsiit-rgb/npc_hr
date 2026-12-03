@@ -2562,6 +2562,7 @@ function renderSpecificDashboardTab(tabName, d) {
     }
 
     renderLeaveCharts(d.charts);
+    renderDashboardDetailTable('leave');
 
   } else if (tabName === 'travel') {
     const travelLabel = document.getElementById('stat-travel-label');
@@ -2592,6 +2593,7 @@ function renderSpecificDashboardTab(tabName, d) {
     }
 
     renderTravelCharts(d.charts);
+    renderDashboardDetailTable('travel');
 
   } else if (tabName === 'activity') {
     const actStats = d.activityStats || { total: 0, registered: 0, thisMonth: 0 };
@@ -2609,6 +2611,7 @@ function renderSpecificDashboardTab(tabName, d) {
     if (actThisMonthEl) actThisMonthEl.textContent = actStats.thisMonth + ' กิจกรรม';
 
     renderActivityCharts(d.charts);
+    renderDashboardDetailTable('activity');
     fetchAndRenderAprDashboard();
 
   } else if (tabName === 'attendance') {
@@ -2632,8 +2635,112 @@ function renderSpecificDashboardTab(tabName, d) {
     if (attUnknownEl) attUnknownEl.textContent = attStats.unknown + ' ครั้ง';
 
     renderAttendanceCharts(d.charts);
+    renderDashboardDetailTable('attendance');
   }
 }
+
+window.renderDashboardDetailTable = (tabName) => {
+  const d = currentDashboardData;
+  if (!d) return;
+  const q = (document.getElementById(`dash-search-${tabName}`)?.value || '').trim().toLowerCase();
+
+  if (tabName === 'leave') {
+    const tbody = document.getElementById('dash-detail-leave-body');
+    if (!tbody) return;
+    const rows = (d.recentLeaves || []).filter(r =>
+      !q || `${r.fullName} ${r.leaveType} ${r.status}`.toLowerCase().includes(q)
+    );
+    if (rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center" style="padding:16px; color:var(--neutral-400);">ไม่พบข้อมูลการลาในช่วงปีงบประมาณนี้</td></tr>';
+      return;
+    }
+    tbody.innerHTML = rows.map(r => {
+      const badgeCls = r.status === 'อนุมัติ' ? 'badge-approved' : (r.status === 'ไม่อนุมัติ' ? 'badge-rejected' : 'badge-pending');
+      const printLink = r.leaveId
+        ? `<button type="button" class="btn btn-outline btn-xs" onclick="window.open('print_template.html?leaveId=${encodeURIComponent(r.leaveId)}','_blank')" style="padding:3px 8px; font-size:0.75rem;">🖨️ พิมพ์</button>`
+        : '-';
+      return `<tr>
+        <td style="font-weight:600;">${escapeHtml(r.fullName || '-')}</td>
+        <td>${escapeHtml(r.leaveType || '-')}</td>
+        <td>${formatDate(r.startDate)} – ${formatDate(r.endDate)}</td>
+        <td style="text-align:center;">${parseFloat(r.totalDays) || 0}</td>
+        <td><span class="badge ${badgeCls}">${escapeHtml(r.status || '-')}</span></td>
+        <td style="text-align:center;">${printLink}</td>
+      </tr>`;
+    }).join('');
+  } else if (tabName === 'travel') {
+    const tbody = document.getElementById('dash-detail-travel-body');
+    if (!tbody) return;
+    const rows = (d.recentTravels || []).filter(r =>
+      !q || `${r.fullName} ${r.subject} ${r.destination} ${r.status}`.toLowerCase().includes(q)
+    );
+    if (rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center" style="padding:16px; color:var(--neutral-400);">ไม่พบข้อมูลการไปราชการในช่วงปีงบประมาณนี้</td></tr>';
+      return;
+    }
+    const vLabel = (vt) => {
+      const s = String(vt || '');
+      if (s === 'gov+personal') return '🚌🚗 รถวิทยาลัย + ส่วนตัว';
+      if (s === 'gov') return '🚌 รถวิทยาลัย';
+      if (s === 'personal') return '🚗 รถส่วนตัว';
+      return '🚆 รถโดยสาร/อื่นๆ';
+    };
+    tbody.innerHTML = rows.map(r => {
+      const budget = parseFloat(r.budget) || 0;
+      const cleared = parseFloat(r.clearedSpent) || 0;
+      const hasClear = parseInt(r.clearanceCount, 10) > 0;
+      const budgetHtml = budget > 0
+        ? `<strong>${budget.toLocaleString('th-TH')}</strong><br><small style="color:${hasClear ? '#0d9488' : '#d97706'};">${hasClear ? `เคลียร์แล้ว ${cleared.toLocaleString('th-TH')}` : 'ยังไม่เคลียร์'}</small>`
+        : '<span style="color:#94a3b8;">ไม่เบิก/ไม่ยืม</span>';
+      const badgeCls = r.status === 'อนุมัติ' ? 'badge-approved' : (r.status === 'ไม่อนุมัติ' ? 'badge-rejected' : 'badge-pending');
+      return `<tr>
+        <td style="font-weight:600;">${escapeHtml(r.fullName || '-')}</td>
+        <td><div style="font-weight:600;">${escapeHtml(r.subject || '-')}</div><small style="color:#64748b;">📍 ${escapeHtml(r.destination || '-')}</small></td>
+        <td>${formatDate(r.startDate)} – ${formatDate(r.endDate)} <small style="color:#64748b;">(${parseFloat(r.totalDays) || 0} วัน)</small></td>
+        <td>${vLabel(r.vehicleType)}</td>
+        <td style="text-align:right;">${budgetHtml}</td>
+        <td><span class="badge ${badgeCls}">${escapeHtml(r.status || '-')}</span></td>
+        <td style="text-align:center;"><button type="button" class="btn btn-outline btn-xs" onclick="printTravelRequest('${escapeHtml(r.travelId)}')" style="padding:3px 8px; font-size:0.75rem;">🖨️ พิมพ์</button></td>
+      </tr>`;
+    }).join('');
+  } else if (tabName === 'activity') {
+    const tbody = document.getElementById('dash-detail-activity-body');
+    if (!tbody) return;
+    const rows = (d.recentActivities || []).filter(r =>
+      !q || `${r.activityName} ${r.location}`.toLowerCase().includes(q)
+    );
+    if (rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="4" class="text-center" style="padding:16px; color:var(--neutral-400);">ไม่พบข้อมูลกิจกรรมในช่วงปีงบประมาณนี้</td></tr>';
+      return;
+    }
+    tbody.innerHTML = rows.map(r => `<tr>
+      <td>${formatDate(r.activityDate)}</td>
+      <td style="font-weight:600;">${escapeHtml(r.activityName || '-')}</td>
+      <td>${escapeHtml(r.location || '-')}</td>
+      <td style="text-align:center;"><span class="badge badge-approved">${parseInt(r.participantCount, 10) || 0} คน</span></td>
+    </tr>`).join('');
+  } else if (tabName === 'attendance') {
+    const tbody = document.getElementById('dash-detail-attendance-body');
+    if (!tbody) return;
+    const rows = (d.recentAttendance || []).filter(r =>
+      !q || `${r.fullName} ${r.position} ${r.status}`.toLowerCase().includes(q)
+    );
+    if (rows.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" class="text-center" style="padding:16px; color:var(--neutral-400);">ไม่พบข้อมูลการเข้าปฏิบัติงานในช่วงปีงบประมาณนี้</td></tr>';
+      return;
+    }
+    tbody.innerHTML = rows.map(r => {
+      const badgeCls = r.status === 'มาปฏิบัติงาน' ? 'badge-approved' : (r.status === 'มาสาย' ? 'badge-pending' : 'badge-rejected');
+      return `<tr>
+        <td>${formatDate(r.attendanceDate)}</td>
+        <td style="font-weight:600;">${escapeHtml(r.fullName || '-')}</td>
+        <td>${escapeHtml(r.position || '-')}</td>
+        <td><span class="badge ${badgeCls}">${escapeHtml(r.status || '-')}</span></td>
+        <td>${escapeHtml(r.memoNo || '-')}</td>
+      </tr>`;
+    }).join('');
+  }
+};
 
 // 1. Render Leave Charts
 function renderLeaveCharts(c) {

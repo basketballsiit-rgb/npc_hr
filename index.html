@@ -402,6 +402,28 @@
           </div>
         </div>
 
+        <div class="glass-card" style="margin-top: 20px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+            <h3 style="margin:0; font-size:1.05rem; font-weight:700; color:var(--neutral-800);">📋 รายละเอียดข้อมูลการลา</h3>
+            <input type="text" id="dash-search-leave" class="form-input form-input-sm" placeholder="🔍 ค้นหาชื่อ / ประเภทการลา..." oninput="renderDashboardDetailTable('leave')" style="max-width:260px; padding:6px 10px; font-size:0.84rem;">
+          </div>
+          <div class="table-container" style="max-height:360px; overflow-y:auto;">
+            <table class="custom-table" style="font-size:0.84rem;">
+              <thead>
+                <tr>
+                  <th>ผู้ขอลา</th>
+                  <th>ประเภท</th>
+                  <th>วันที่ลา</th>
+                  <th style="text-align:center;">จำนวนวัน</th>
+                  <th>สถานะ</th>
+                  <th style="text-align:center;">เอกสาร</th>
+                </tr>
+              </thead>
+              <tbody id="dash-detail-leave-body"></tbody>
+            </table>
+          </div>
+        </div>
+
         </div>
 
         <!-- 2. TRAVEL DASHBOARD CONTENT -->
@@ -470,6 +492,29 @@
               <div style="position:relative; flex-grow:1; min-height:220px;">
                 <canvas id="monthlyTravelChart"></canvas>
               </div>
+            </div>
+          </div>
+
+          <div class="glass-card" style="margin-top: 20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+              <h3 style="margin:0; font-size:1.05rem; font-weight:700; color:var(--neutral-800);">✈️ รายละเอียดการไปราชการและเงินยืม</h3>
+              <input type="text" id="dash-search-travel" class="form-input form-input-sm" placeholder="🔍 ค้นหาชื่อ / เรื่อง / สถานที่..." oninput="renderDashboardDetailTable('travel')" style="max-width:260px; padding:6px 10px; font-size:0.84rem;">
+            </div>
+            <div class="table-container" style="max-height:360px; overflow-y:auto;">
+              <table class="custom-table" style="font-size:0.84rem;">
+                <thead>
+                  <tr>
+                    <th>ผู้ขอเดินทาง</th>
+                    <th>เรื่อง / สถานที่</th>
+                    <th>วันที่เดินทาง</th>
+                    <th>พาหนะ</th>
+                    <th style="text-align:right;">งบยืม / เคลียร์ (บาท)</th>
+                    <th>สถานะ</th>
+                    <th style="text-align:center;">พิมพ์</th>
+                  </tr>
+                </thead>
+                <tbody id="dash-detail-travel-body"></tbody>
+              </table>
             </div>
           </div>
         </div>
@@ -563,6 +608,26 @@
               </div>
             </div>
           </div>
+
+          <div class="glass-card" style="margin-top: 20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+              <h3 style="margin:0; font-size:1.05rem; font-weight:700; color:var(--neutral-800);">🏆 รายละเอียดกิจกรรมในระบบ</h3>
+              <input type="text" id="dash-search-activity" class="form-input form-input-sm" placeholder="🔍 ค้นหาชื่อกิจกรรม / สถานที่..." oninput="renderDashboardDetailTable('activity')" style="max-width:260px; padding:6px 10px; font-size:0.84rem;">
+            </div>
+            <div class="table-container" style="max-height:360px; overflow-y:auto;">
+              <table class="custom-table" style="font-size:0.84rem;">
+                <thead>
+                  <tr>
+                    <th>วันที่จัดกิจกรรม</th>
+                    <th>ชื่อกิจกรรม</th>
+                    <th>สถานที่</th>
+                    <th style="text-align:center;">ผู้เข้าร่วม (คน)</th>
+                  </tr>
+                </thead>
+                <tbody id="dash-detail-activity-body"></tbody>
+              </table>
+            </div>
+          </div>
         </div>
 
 <!-- 4. ATTENDANCE DASHBOARD CONTENT -->
@@ -631,6 +696,27 @@
               <div style="position:relative; flex-grow:1; min-height:220px;">
                 <canvas id="monthlyAttendanceChart"></canvas>
               </div>
+            </div>
+          </div>
+
+          <div class="glass-card" style="margin-top: 20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+              <h3 style="margin:0; font-size:1.05rem; font-weight:700; color:var(--neutral-800);">⏰ รายละเอียดการเข้าปฏิบัติงาน / ขาด ลา มาสาย</h3>
+              <input type="text" id="dash-search-attendance" class="form-input form-input-sm" placeholder="🔍 ค้นหาชื่อ / สถานะ..." oninput="renderDashboardDetailTable('attendance')" style="max-width:260px; padding:6px 10px; font-size:0.84rem;">
+            </div>
+            <div class="table-container" style="max-height:360px; overflow-y:auto;">
+              <table class="custom-table" style="font-size:0.84rem;">
+                <thead>
+                  <tr>
+                    <th>วันที่</th>
+                    <th>ชื่อ-สกุล</th>
+                    <th>ตำแหน่ง</th>
+                    <th>สถานะ</th>
+                    <th>หมายเหตุ / อ้างอิง</th>
+                  </tr>
+                </thead>
+                <tbody id="dash-detail-attendance-body"></tbody>
+              </table>
             </div>
           </div>
         </div>
@@ -2878,7 +2964,7 @@
   </div>
 
   <!-- Load Custom JS logic -->
-  <script src="app.js?v=92.0"></script>
+  <script src="app.js?v=93.0"></script>
 
   <script>
     window.startKeycloakLogin = function(e) {

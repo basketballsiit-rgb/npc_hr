@@ -1579,6 +1579,9 @@ app.get('/api/dashboard', async (req, res) => {
     let leaveTypesVal = [];
     let monthlyCountsVal = Array(12).fill(0);
     let recentLeavesVal = [];
+    let recentTravelsVal = [];
+    let recentActivitiesVal = [];
+    let recentAttendanceVal = [];
 
     // Sub-Dashboards Stats Declarations
     let travelStatsVal = { approved: 0, pending: 0, rejected: 0 };
@@ -1651,13 +1654,47 @@ app.get('/api/dashboard', async (req, res) => {
       });
 
       const [recentLeaves] = await db.query(
-        `SELECT fullName, leaveType, startDate, endDate, totalDays, status, pdfUrl 
+        `SELECT leaveId, fullName, leaveType, startDate, endDate, totalDays, status, pdfUrl 
          FROM leave_data 
          WHERE ${dateFilterSql}
-         ORDER BY requestDate DESC, createdAt DESC, startDate DESC LIMIT 10`,
+         ORDER BY requestDate DESC, createdAt DESC, startDate DESC LIMIT 30`,
         [fiscalStartAD, fiscalEndAD, fiscalStartBE, fiscalEndBE]
       );
       recentLeavesVal = recentLeaves;
+
+      const [adminTravels] = await db.query(
+        `SELECT td.travelId, td.fullName, td.subject, td.destination, td.startDate, td.endDate, td.totalDays, td.budget, td.vehicleType, td.status,
+                COALESCE(SUM(tc.totalSpent), 0) as clearedSpent, COUNT(tc.clearanceId) as clearanceCount
+         FROM travel_data td
+         LEFT JOIN travel_clearances tc ON td.travelId = tc.travelId
+         WHERE ((td.startDate >= ? AND td.startDate <= ?) OR (td.startDate >= ? AND td.startDate <= ?))
+         GROUP BY td.travelId
+         ORDER BY td.startDate DESC, td.createdAt DESC LIMIT 30`,
+        [fiscalStartAD, fiscalEndAD, fiscalStartBE, fiscalEndBE]
+      );
+      recentTravelsVal = adminTravels;
+
+      const [adminActs] = await db.query(
+        `SELECT a.activityId, a.activityName, a.activityDate, a.location, COUNT(ap.id) as participantCount
+         FROM activities a
+         LEFT JOIN activity_participants ap ON a.activityId = ap.activityId
+         WHERE ((a.activityDate >= ? AND a.activityDate <= ?) OR (a.activityDate >= ? AND a.activityDate <= ?))
+         GROUP BY a.activityId
+         ORDER BY a.activityDate DESC LIMIT 30`,
+        [fiscalStartAD, fiscalEndAD, fiscalStartBE, fiscalEndBE]
+      );
+      recentActivitiesVal = adminActs;
+
+      const [adminAttRows] = await db.query(
+        `SELECT a.attendanceDate, u.fullName, u.position, a.status, a.memoNo
+         FROM attendance a
+         LEFT JOIN users u ON a.userId = u.userId
+         WHERE a.attendanceDate >= ? AND a.attendanceDate <= ?
+           AND a.status IN ('มาสาย', 'ขาด', 'ไม่ทราบสาเหตุ', 'ลา', 'ไปราชการ')
+         ORDER BY a.attendanceDate DESC, u.fullName ASC LIMIT 40`,
+        [fiscalStartAD, fiscalEndAD]
+      );
+      recentAttendanceVal = adminAttRows;
 
       // Loan budget stats: total approved loans vs cleared loans in fiscal year
       const [[adminLoanRow]] = await db.query(
@@ -1889,14 +1926,51 @@ app.get('/api/dashboard', async (req, res) => {
       });
 
       const [recentLeaves] = await db.query(
-        `SELECT fullName, leaveType, startDate, endDate, totalDays, status, pdfUrl 
+        `SELECT leaveId, fullName, leaveType, startDate, endDate, totalDays, status, pdfUrl 
          FROM leave_data 
          WHERE userId IN (${userIds.map(() => '?').join(', ')})
            AND ${dateFilterSql}
-         ORDER BY requestDate DESC, createdAt DESC, startDate DESC LIMIT 10`,
+         ORDER BY requestDate DESC, createdAt DESC, startDate DESC LIMIT 30`,
         [...userIds, fiscalStartAD, fiscalEndAD, fiscalStartBE, fiscalEndBE]
       );
       recentLeavesVal = recentLeaves;
+
+      const [userTravels] = await db.query(
+        `SELECT td.travelId, td.fullName, td.subject, td.destination, td.startDate, td.endDate, td.totalDays, td.budget, td.vehicleType, td.status,
+                COALESCE(SUM(tc.totalSpent), 0) as clearedSpent, COUNT(tc.clearanceId) as clearanceCount
+         FROM travel_data td
+         LEFT JOIN travel_clearances tc ON td.travelId = tc.travelId
+         WHERE td.userId IN (${userIds.map(() => '?').join(', ')})
+           AND ((td.startDate >= ? AND td.startDate <= ?) OR (td.startDate >= ? AND td.startDate <= ?))
+         GROUP BY td.travelId
+         ORDER BY td.startDate DESC, td.createdAt DESC LIMIT 30`,
+        [...userIds, fiscalStartAD, fiscalEndAD, fiscalStartBE, fiscalEndBE]
+      );
+      recentTravelsVal = userTravels;
+
+      const [userActs] = await db.query(
+        `SELECT a.activityId, a.activityName, a.activityDate, a.location,
+                (SELECT COUNT(*) FROM activity_participants ap2 WHERE ap2.activityId = a.activityId) as participantCount,
+                MAX(CASE WHEN ap.userId IN (${userIds.map(() => '?').join(', ')}) THEN 1 ELSE 0 END) as isJoined
+         FROM activities a
+         LEFT JOIN activity_participants ap ON a.activityId = ap.activityId
+         WHERE ((a.activityDate >= ? AND a.activityDate <= ?) OR (a.activityDate >= ? AND a.activityDate <= ?))
+         GROUP BY a.activityId
+         ORDER BY a.activityDate DESC LIMIT 30`,
+        [...userIds, fiscalStartAD, fiscalEndAD, fiscalStartBE, fiscalEndBE]
+      );
+      recentActivitiesVal = userActs;
+
+      const [userAttRows] = await db.query(
+        `SELECT a.attendanceDate, u.fullName, u.position, a.status, a.memoNo
+         FROM attendance a
+         LEFT JOIN users u ON a.userId = u.userId
+         WHERE a.userId IN (${userIds.map(() => '?').join(', ')})
+           AND a.attendanceDate >= ? AND a.attendanceDate <= ?
+         ORDER BY a.attendanceDate DESC LIMIT 40`,
+        [...userIds, fiscalStartAD, fiscalEndAD]
+      );
+      recentAttendanceVal = userAttRows;
 
       // Loan budget stats for the user
       const userIds2 = userIds;
@@ -2099,7 +2173,10 @@ app.get('/api/dashboard', async (req, res) => {
           absent: monthlyAbsentCountsVal
         }
       },
-      recentLeaves: recentLeavesVal
+      recentLeaves: recentLeavesVal,
+      recentTravels: recentTravelsVal,
+      recentActivities: recentActivitiesVal,
+      recentAttendance: recentAttendanceVal
     });
   } catch (error) {
     console.error('Dashboard query error:', error.message);
