@@ -9979,7 +9979,7 @@ window.openPersonnelReportPrint = () => {
   const fy = document.getElementById('psr-fiscal-year-select')?.value || '';
   const startDate = document.getElementById('psr-start-date')?.value || '';
   const endDate = document.getElementById('psr-end-date')?.value || '';
-  const qs = new URLSearchParams({ v: '2.0' });
+  const qs = new URLSearchParams({ v: '3.0' });
   if (fy && fy !== 'custom') qs.set('fiscalYear', fy);
   if (startDate) qs.set('startDate', startDate);
   if (endDate) qs.set('endDate', endDate);
