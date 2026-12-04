@@ -4396,7 +4396,7 @@ app.get('/api/reports/personnel-overview', async (req, res) => {
     let lvSql = `SELECT l.leaveId, l.userId, l.fullName, COALESCE(u.position, l.position, '-') AS position, l.leaveType, l.startDate, l.endDate, l.totalDays, l.reason, l.status
                  FROM leave_data l
                  LEFT JOIN users u ON l.userId = u.userId
-                 WHERE ${lvDate.sql} AND l.status != 'ไม่อนุมัติ'`;
+                 WHERE ${lvDate.sql} AND l.status NOT IN ('ไม่อนุมัติ', 'ยกเลิกโดยผู้ใช้', 'ยกเลิก') AND l.status NOT LIKE '%ยกเลิก%'`;
     const lvParams = [...lvDate.params];
     if (filterUser) {
       lvSql += ` AND l.userId = ?`;
@@ -4451,7 +4451,7 @@ app.get('/api/reports/personnel-overview', async (req, res) => {
     let trSql = `SELECT t.travelId, t.userId, t.fullName, COALESCE(u.position, '-') AS position, t.subject, t.destination, t.startDate, t.endDate, t.totalDays, t.budget, t.vehicleType, t.status
                  FROM travel_data t
                  LEFT JOIN users u ON t.userId = u.userId
-                 WHERE ${trDate.sql} AND t.status != 'ไม่อนุมัติ'`;
+                 WHERE ${trDate.sql} AND t.status NOT IN ('ไม่อนุมัติ', 'ยกเลิกโดยผู้ใช้', 'ยกเลิก') AND t.status NOT LIKE '%ยกเลิก%'`;
     const trParams = [...trDate.params];
     if (filterUser) {
       trSql += ` AND t.userId = ?`;
