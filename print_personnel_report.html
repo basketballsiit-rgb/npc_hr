@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>รายงานสรุปข้อมูลการปฏิบัติราชการ การลา และการพัฒนาบุคลากร</title>
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <style>
+    @font-face {
+      font-family: 'TH Sarabun New';
+      src: local('TH Sarabun New'), local('THSarabunNew'), url('fonts/THSarabunNew.ttf') format('truetype');
+      font-weight: normal;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'TH Sarabun New';
+      src: local('TH Sarabun New Bold'), local('THSarabunNew-Bold'), url('fonts/THSarabunNew-Bold.ttf') format('truetype');
+      font-weight: bold;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'TH Sarabun PSK';
+      src: local('TH Sarabun PSK'), local('THSarabunPSK'), local('TH Sarabun New'), local('THSarabunNew'), url('fonts/THSarabunNew.ttf') format('truetype');
+      font-weight: normal;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'TH Sarabun PSK';
+      src: local('TH Sarabun PSK Bold'), local('THSarabunPSK-Bold'), local('TH Sarabun New Bold'), local('THSarabunNew-Bold'), url('fonts/THSarabunNew-Bold.ttf') format('truetype');
+      font-weight: bold;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    body {
+      font-family: 'TH Sarabun PSK', 'TH Sarabun New', 'Sarabun', sans-serif;
+      background: #f1f5f9;
+      color: #000000;
+      margin: 0;
+      padding: 0;
+      font-size: 15pt;
+      line-height: 1.3;
+    }
+
+    .no-print-bar {
+      background: #ffffff;
+      padding: 12px;
+      text-align: center;
+      border-bottom: 1px solid #cbd5e1;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .btn-print {
+      background: #0f766e;
+      color: #ffffff;
+      border: none;
+      padding: 8px 20px;
+      font-size: 15px;
+      font-family: inherit;
+      font-weight: bold;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .btn-print:hover {
+      background: #115e59;
+    }
+
+    .a4-doc {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 16px auto;
+      padding: 16mm 16mm 16mm 22mm;
+      box-sizing: border-box;
+      background: #ffffff;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    }
+
+    .doc-header {
+      text-align: center;
+      border-bottom: 2px solid #000000;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+
+    .doc-title {
+      font-size: 18pt;
+      font-weight: bold;
+      margin: 4px 0 2px 0;
+    }
+
+    .doc-subtitle {
+      font-size: 15pt;
+      font-weight: bold;
+    }
+
+    .meta-box {
+      border: 1px solid #334155;
+      background: #f8fafc;
+      padding: 8px 12px;
+      margin-bottom: 14px;
+      font-size: 14.5pt;
+    }
+
+    .meta-grid {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .meta-grid td {
+      padding: 2px 6px;
+      vertical-align: top;
+    }
+
+    .section-heading {
+      font-size: 15.5pt;
+      font-weight: bold;
+      margin: 14px 0 6px 0;
+      padding-left: 8px;
+      border-left: 4px solid #0f766e;
+    }
+
+    table.report-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 12px;
+      font-size: 13.5pt;
+    }
+
+    table.report-table th,
+    table.report-table td {
+      border: 1px solid #000000;
+      padding: 4px 6px;
+      vertical-align: top;
+    }
+
+    table.report-table th {
+      background: #f1f5f9;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    .text-center { text-align: center; }
+    .text-right { text-align: right; }
+    .bold { font-weight: bold; }
+
+    .sig-section {
+      margin-top: 26px;
+      page-break-inside: avoid;
+    }
+
+    .sig-table {
+      width: 100%;
+      border: none;
+      border-collapse: collapse;
+      font-size: 14.5pt;
+      text-align: center;
+    }
+
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 12mm 12mm 14mm 18mm;
+      }
+      body {
+        background: #ffffff;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .a4-doc {
+        width: 100%;
+        min-height: auto;
+        margin: 0;
+        padding: 0 !important;
+        box-shadow: none;
+      }
+      .meta-box {
+        background: #ffffff;
+      }
+      table.report-table th {
+        background: #f1f5f9 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="no-print-bar no-print">
+    <button class="btn-print" onclick="window.print()">🖨️ พิมพ์รายงานฉบับทางการ (A4 / PDF)</button>
+  </div>
+
+  <div id="loading-msg" style="text-align:center; padding:50px; font-size:18pt;">กำลังประมวลผลรายงานข้อมูลบุคลากร...</div>
+
+  <div id="report-sheet" class="a4-doc" style="display:none;">
+    <div class="doc-header">
+      <div class="doc-title">รายงานสรุปข้อมูลการปฏิบัติราชการ การลา และการพัฒนาบุคลากร</div>
+      <div class="doc-subtitle">วิทยาลัยสารพัดช่างน่าน สำนักงานคณะกรรมการการอาชีวศึกษา</div>
+    </div>
+
+    <div class="meta-box">
+      <table class="meta-grid">
+        <tr>
+          <td style="width:55%;"><strong>ขอบเขตข้อมูล:</strong> <span id="rep-scope">-</span></td>
+          <td style="width:45%;"><strong>ปีงบประมาณ:</strong> <span id="rep-fy">-</span></td>
+        </tr>
+        <tr>
+          <td><strong>ช่วงวันที่ประมวลผล:</strong> <span id="rep-range">-</span></td>
+          <td><strong>วันที่ออกรายงาน:</strong> <span id="rep-generated-at">-</span></td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- Section 1: Statistical Summary -->
+    <div class="section-heading">ส่วนที่ ๑ สรุปสถิติภาพรวมการขาด ลา มาสาย การไปราชการ และการพัฒนาตนเอง</div>
+    <table class="report-table">
+      <thead>
+        <tr>
+          <th rowspan="2" style="width:5%;">ที่</th>
+          <th rowspan="2" style="width:23%;">ชื่อ - สกุล / ตำแหน่ง</th>
+          <th colspan="4">จำนวนวันลา (วัน)</th>
+          <th colspan="2">การมาปฏิบัติงาน (ครั้ง)</th>
+          <th rowspan="2" style="width:10%;">ไปราชการ<br>(ครั้ง/วัน)</th>
+          <th rowspan="2" style="width:10%;">อบรม/กิจกรรม<br>(ชม./ครั้ง)</th>
+        </tr>
+        <tr>
+          <th style="width:7%;">ป่วย</th>
+          <th style="width:7%;">กิจ</th>
+          <th style="width:8%;">พักผ่อน</th>
+          <th style="width:8%;">รวมลา</th>
+          <th style="width:7%;">ขาด</th>
+          <th style="width:7%;">มาสาย</th>
+        </tr>
+      </thead>
+      <tbody id="rep-summary-body"></tbody>
+    </table>
+
+    <!-- Section 2: Leave Details -->
+    <div class="section-heading">ส่วนที่ ๒ รายละเอียดประวัติการลา (จำแนกตามประเภทและวันที่ลา)</div>
+    <table class="report-table">
+      <thead>
+        <tr>
+          <th style="width:6%;">ที่</th>
+          <th style="width:22%;">ชื่อ - สกุล</th>
+          <th style="width:15%;">ประเภทการลา</th>
+          <th style="width:23%;">วันที่ลา</th>
+          <th style="width:8%;">จำนวน<br>(วัน)</th>
+          <th style="width:16%;">เหตุผลการลา</th>
+          <th style="width:10%;">สถานะ</th>
+        </tr>
+      </thead>
+      <tbody id="rep-leave-body"></tbody>
+    </table>
+
+    <!-- Section 3: Absence / Late Details -->
+    <div class="section-heading">ส่วนที่ ๓ รายละเอียดบันทึกการขาดราชการ และมาสาย</div>
+    <table class="report-table">
+      <thead>
+        <tr>
+          <th style="width:6%;">ที่</th>
+          <th style="width:18%;">วัน เดือน ปี</th>
+          <th style="width:28%;">ชื่อ - สกุล</th>
+          <th style="width:20%;">ตำแหน่ง</th>
+          <th style="width:14%;">สถานะ</th>
+          <th style="width:14%;">เลขที่บันทึก</th>
+        </tr>
+      </thead>
+      <tbody id="rep-att-body"></tbody>
+    </table>
+
+    <!-- Section 4: Travel & Training Summary (shown when records exist) -->
+    <div id="rep-travel-section" style="display:none;">
+      <div class="section-heading">ส่วนที่ ๔ รายละเอียดการเดินทางไปราชการและการอบรมพัฒนาตนเอง</div>
+      <table class="report-table">
+        <thead>
+          <tr>
+            <th style="width:6%;">ที่</th>
+            <th style="width:12%;">ประเภท</th>
+            <th style="width:22%;">ชื่อ - สกุล</th>
+            <th style="width:32%;">เรื่อง / หลักสูตร</th>
+            <th style="width:20%;">วันที่</th>
+            <th style="width:8%;">วัน/ชม.</th>
+          </tr>
+        </thead>
+        <tbody id="rep-dev-body"></tbody>
+      </table>
+    </div>
+
+    <div class="sig-section">
+      <table class="sig-table">
+        <tr>
+          <td style="width:50%; vertical-align:top;">
+            <div>ขอรับรองว่าข้อมูลข้างต้นถูกต้องตรงตามระบบฐานข้อมูลบุคลากร</div>
+            <div style="margin-top:34px;">ลงชื่อ ............................................................ ผู้จัดทำรายงาน</div>
+            <div>(............................................................)</div>
+            <div>งานบุคลากร วิทยาลัยสารพัดช่างน่าน</div>
+          </td>
+          <td style="width:50%; vertical-align:top;">
+            <div>ทราบ / รับรองรายงาน</div>
+            <div style="margin-top:34px;">ลงชื่อ ............................................................</div>
+            <div>(<span id="rep-director-name">นายกเชษฐ์ กิ่งชนะ</span>)</div>
+            <div id="rep-director-title">ผู้อำนวยการวิทยาลัยสารพัดช่างน่าน</div>
+          </td>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE_URL = !window.location.origin.includes('service.npc.ac.th')
+      ? `http://${window.location.hostname || 'localhost'}:5000`
+      : 'https://service.npc.ac.th/npc_eleve_backend';
+
+    function formatDateThai(dateStr) {
+      if (!dateStr) return '-';
+      const months = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+      const d = new Date(dateStr);
+      if (isNaN(d.getTime())) return dateStr;
+      return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear() + 543}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      const params = new URLSearchParams(window.location.search);
+      const qs = new URLSearchParams();
+      if (params.get('fiscalYear')) qs.set('fiscalYear', params.get('fiscalYear'));
+      if (params.get('startDate')) qs.set('startDate', params.get('startDate'));
+      if (params.get('endDate')) qs.set('endDate', params.get('endDate'));
+      if (params.get('userId')) qs.set('userId', params.get('userId'));
+
+      try {
+        try {
+          const sRes = await fetch(`${API_BASE_URL}/api/settings`);
+          if (sRes.ok) {
+            const sData = await sRes.json();
+            if (sData && sData.executive_signers) {
+              const ex = typeof sData.executive_signers === 'string' ? JSON.parse(sData.executive_signers) : sData.executive_signers;
+              if (ex && ex.director) document.getElementById('rep-director-name').textContent = ex.director;
+              if (ex && ex.director_title) document.getElementById('rep-director-title').textContent = ex.director_title;
+            }
+          }
+        } catch (_) {}
+
+        const res = await fetch(`${API_BASE_URL}/api/reports/personnel-overview?${qs.toString()}`);
+        if (!res.ok) throw new Error('ไม่สามารถดึงข้อมูลรายงานได้');
+        const d = await res.json();
+
+        const targetUid = params.get('userId');
+        const selectedUser = targetUid && targetUid !== 'all' && d.users && d.users[0] ? d.users[0] : null;
+
+        document.getElementById('rep-scope').textContent = selectedUser
+          ? `${selectedUser.fullName} (${selectedUser.position || '-'})`
+          : `บุคลากรทั้งหมด (${(d.summaryRows || []).length} ราย)`;
+        document.getElementById('rep-fy').textContent = d.period && d.period.fiscalYear && d.period.fiscalYear !== 'custom'
+          ? `ปีงบประมาณ พ.ศ. ${d.period.fiscalYear}`
+          : 'กำหนดช่วงวันที่เอง';
+        document.getElementById('rep-range').textContent = d.period && d.period.startDate
+          ? `${formatDateThai(d.period.startDate)} – ${formatDateThai(d.period.endDate)}`
+          : 'ทั้งหมด';
+        document.getElementById('rep-generated-at').textContent = formatDateThai(new Date().toISOString().split('T')[0]);
+
+        // 1. Summary Table
+        const sumBody = document.getElementById('rep-summary-body');
+        if (!d.summaryRows || d.summaryRows.length === 0) {
+          sumBody.innerHTML = '<tr><td colspan="10" class="text-center">ไม่พบข้อมูลบุคลากร</td></tr>';
+        } else {
+          sumBody.innerHTML = d.summaryRows.map((r, i) => `
+            <tr>
+              <td class="text-center">${i + 1}</td>
+              <td><strong>${escapeHtml(r.fullName)}</strong><br><span style="font-size:12pt; color:#334155;">${escapeHtml(r.position)}</span></td>
+              <td class="text-center">${r.leaveCounts.sickDays || 0}</td>
+              <td class="text-center">${r.leaveCounts.personalDays || 0}</td>
+              <td class="text-center">${r.leaveCounts.vacationDays || 0}</td>
+              <td class="text-center bold">${r.leaveCounts.totalLeaveDays || 0}</td>
+              <td class="text-center" style="${r.attendanceCounts.absentDays > 0 ? 'font-weight:bold; color:#b91c1c;' : ''}">${r.attendanceCounts.absentDays || 0}</td>
+              <td class="text-center" style="${r.attendanceCounts.lateDays > 0 ? 'font-weight:bold; color:#b45309;' : ''}">${r.attendanceCounts.lateDays || 0}</td>
+              <td class="text-center">${r.travelCounts.travelTimes || 0} / ${r.travelCounts.travelDays || 0}</td>
+              <td class="text-center">${r.trainingCounts.trainingHours || 0} / ${r.activityCounts.activityTimes || 0}</td>
+            </tr>
+          `).join('');
+        }
+
+        // 2. Leave Details
+        const lvBody = document.getElementById('rep-leave-body');
+        if (!d.leaveDetails || d.leaveDetails.length === 0) {
+          lvBody.innerHTML = '<tr><td colspan="7" class="text-center">ไม่มีประวัติการลาในช่วงเวลาที่เลือก</td></tr>';
+        } else {
+          lvBody.innerHTML = d.leaveDetails.map((l, i) => `
+            <tr>
+              <td class="text-center">${i + 1}</td>
+              <td>${escapeHtml(l.fullName)}</td>
+              <td class="text-center">${escapeHtml(l.leaveType)}</td>
+              <td class="text-center">${formatDateThai(l.startDate)}${l.startDate !== l.endDate ? ` – ${formatDateThai(l.endDate)}` : ''}</td>
+              <td class="text-center bold">${parseFloat(l.totalDays) || 0}</td>
+              <td>${escapeHtml(l.reason || '-')}</td>
+              <td class="text-center">${escapeHtml(l.status || '-')}</td>
+            </tr>
+          `).join('');
+        }
+
+        // 3. Attendance Details (Absent / Late prioritized, or all non-normal)
+        const attBody = document.getElementById('rep-att-body');
+        const attIssues = (d.attendanceDetails || []).filter(a => String(a.status || '').includes('ขาด') || String(a.status || '').includes('สาย'));
+        if (attIssues.length === 0) {
+          attBody.innerHTML = '<tr><td colspan="6" class="text-center">ไม่พบบันทึกการขาดราชการหรือมาสายในช่วงเวลาที่เลือก</td></tr>';
+        } else {
+          attBody.innerHTML = attIssues.map((a, i) => `
+            <tr>
+              <td class="text-center">${i + 1}</td>
+              <td class="text-center">${formatDateThai(a.attendanceDate)}</td>
+              <td>${escapeHtml(a.fullName)}</td>
+              <td>${escapeHtml(a.position || '-')}</td>
+              <td class="text-center bold">${escapeHtml(a.status)}</td>
+              <td class="text-center">${escapeHtml(a.memoNo || '-')}</td>
+            </tr>
+          `).join('');
+        }
+
+        // 4. Travel + Training Details
+        const devItems = [];
+        (d.travelDetails || []).forEach(t => {
+          devItems.push({
+            kind: 'ไปราชการ',
+            name: t.fullName,
+            title: `${t.subject} (${t.destination})`,
+            dateTxt: `${formatDateThai(t.startDate)}${t.startDate !== t.endDate ? ` – ${formatDateThai(t.endDate)}` : ''}`,
+            qty: `${parseFloat(t.totalDays) || 0} วัน`
+          });
+        });
+        (d.trainingDetails || []).forEach(tn => {
+          devItems.push({
+            kind: 'อบรม',
+            name: tn.fullName,
+            title: `${tn.courseName} (${tn.organizer || '-'})`,
+            dateTxt: `${formatDateThai(tn.startDate)}${tn.startDate !== tn.endDate ? ` – ${formatDateThai(tn.endDate)}` : ''}`,
+            qty: `${parseFloat(tn.hours) || 0} ชม.`
+          });
+        });
+        if (devItems.length > 0) {
+          document.getElementById('rep-travel-section').style.display = 'block';
+          document.getElementById('rep-dev-body').innerHTML = devItems.map((it, i) => `
+            <tr>
+              <td class="text-center">${i + 1}</td>
+              <td class="text-center">${escapeHtml(it.kind)}</td>
+              <td>${escapeHtml(it.name)}</td>
+              <td>${escapeHtml(it.title)}</td>
+              <td class="text-center">${it.dateTxt}</td>
+              <td class="text-center">${it.qty}</td>
+            </tr>
+          `).join('');
+        }
+
+        document.getElementById('loading-msg').style.display = 'none';
+        document.getElementById('report-sheet').style.display = 'block';
+      } catch (err) {
+        document.getElementById('loading-msg').textContent = `❌ ${err.message}`;
+      }
+    });
+  </script>
+</body>
+</html>

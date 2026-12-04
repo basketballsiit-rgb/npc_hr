@@ -4326,6 +4326,215 @@ app.delete('/api/travel-orders/:orderId', async (req, res) => {
   }
 });
 
+// --- PERSONNEL OVERVIEW & ACADEMIC REPORT API ---
+app.get('/api/reports/personnel-overview', async (req, res) => {
+  try {
+    const { fiscalYear, startDate, endDate, userId } = req.query;
+
+    let fyBE = fiscalYear && fiscalYear !== 'custom' && fiscalYear !== 'all' ? parseInt(fiscalYear, 10) : null;
+    if (!fyBE && !startDate && !endDate) {
+      const now = new Date();
+      const m = now.getMonth() + 1;
+      const yAD = now.getFullYear();
+      fyBE = (m >= 10 ? yAD + 1 : yAD) + 543;
+    }
+
+    let rangeStartAD = startDate ? normalizeDateToAD(startDate) : null;
+    let rangeEndAD = endDate ? normalizeDateToAD(endDate) : null;
+    if (fyBE && (!rangeStartAD || !rangeEndAD)) {
+      const fyAD = fyBE > 2400 ? fyBE - 543 : fyBE;
+      rangeStartAD = `${fyAD - 1}-10-01`;
+      rangeEndAD = `${fyAD}-09-30`;
+    }
+
+    const toBEStr = (adStr) => {
+      if (!adStr) return '';
+      const p = adStr.split('-');
+      if (p.length !== 3) return adStr;
+      return `${parseInt(p[0], 10) + 543}-${p[1]}-${p[2]}`;
+    };
+    const rangeStartBE = toBEStr(rangeStartAD);
+    const rangeEndBE = toBEStr(rangeEndAD);
+
+    const buildDateSql = (col) => {
+      if (!rangeStartAD || !rangeEndAD) return { sql: '1=1', params: [] };
+      return {
+        sql: `((${col} >= ? AND ${col} <= ?) OR (${col} >= ? AND ${col} <= ?))`,
+        params: [rangeStartAD, rangeEndAD, rangeStartBE, rangeEndBE]
+      };
+    };
+
+    const filterUser = userId && userId !== 'all' ? String(userId).trim() : null;
+
+    // 1. Fetch users
+    let usersQuery = `SELECT userId, fullName, position, staffType, role, status FROM users WHERE status = 'approved'`;
+    const usersParams = [];
+    if (filterUser) {
+      usersQuery += ` AND userId = ?`;
+      usersParams.push(filterUser);
+    }
+    usersQuery += ` ORDER BY fullName ASC`;
+    const [usersRows] = await db.query(usersQuery, usersParams);
+
+    const userMap = {};
+    usersRows.forEach(u => {
+      userMap[u.userId] = {
+        userId: u.userId,
+        fullName: u.fullName,
+        position: u.position || '-',
+        staffType: u.staffType || '-',
+        leaveCounts: { sickDays: 0, personalDays: 0, vacationDays: 0, maternityDays: 0, otherDays: 0, totalLeaveDays: 0, totalLeaveTimes: 0 },
+        attendanceCounts: { absentDays: 0, lateDays: 0, normalDays: 0, totalRecords: 0 },
+        travelCounts: { travelTimes: 0, travelDays: 0, travelBudget: 0 },
+        trainingCounts: { trainingTimes: 0, trainingHours: 0 },
+        activityCounts: { activityTimes: 0 }
+      };
+    });
+
+    // 2. Leaves
+    const lvDate = buildDateSql('l.startDate');
+    let lvSql = `SELECT l.leaveId, l.userId, l.fullName, COALESCE(u.position, l.position, '-') AS position, l.leaveType, l.startDate, l.endDate, l.totalDays, l.reason, l.status
+                 FROM leave_data l
+                 LEFT JOIN users u ON l.userId = u.userId
+                 WHERE ${lvDate.sql} AND l.status != 'ไม่อนุมัติ'`;
+    const lvParams = [...lvDate.params];
+    if (filterUser) {
+      lvSql += ` AND l.userId = ?`;
+      lvParams.push(filterUser);
+    }
+    lvSql += ` ORDER BY l.startDate DESC, l.createdAt DESC`;
+    const [leaveDetails] = await db.query(lvSql, lvParams);
+
+    leaveDetails.forEach(l => {
+      l.startDate = normalizeDateToAD(l.startDate);
+      l.endDate = normalizeDateToAD(l.endDate);
+      const bucket = userMap[l.userId];
+      if (!bucket) return;
+      const days = parseFloat(l.totalDays) || 0;
+      const lt = String(l.leaveType || '');
+      bucket.leaveCounts.totalLeaveTimes += 1;
+      bucket.leaveCounts.totalLeaveDays += days;
+      if (lt.includes('ป่วย')) bucket.leaveCounts.sickDays += days;
+      else if (lt.includes('กิจ')) bucket.leaveCounts.personalDays += days;
+      else if (lt.includes('พักผ่อน')) bucket.leaveCounts.vacationDays += days;
+      else if (lt.includes('คลอด')) bucket.leaveCounts.maternityDays += days;
+      else bucket.leaveCounts.otherDays += days;
+    });
+
+    // 3. Attendance (ขาด / มาสาย / ปฏิบัติงาน)
+    const attDate = buildDateSql('a.attendanceDate');
+    let attSql = `SELECT a.attendanceId, a.userId, COALESCE(u.fullName, '-') AS fullName, COALESCE(u.position, '-') AS position, a.attendanceDate, a.status, a.memoNo
+                  FROM attendance a
+                  LEFT JOIN users u ON a.userId = u.userId
+                  WHERE ${attDate.sql}`;
+    const attParams = [...attDate.params];
+    if (filterUser) {
+      attSql += ` AND a.userId = ?`;
+      attParams.push(filterUser);
+    }
+    attSql += ` ORDER BY a.attendanceDate DESC`;
+    const [attendanceDetails] = await db.query(attSql, attParams);
+
+    attendanceDetails.forEach(a => {
+      a.attendanceDate = normalizeDateToAD(a.attendanceDate);
+      const bucket = userMap[a.userId];
+      if (!bucket) return;
+      const st = String(a.status || '');
+      bucket.attendanceCounts.totalRecords += 1;
+      if (st.includes('ขาด')) bucket.attendanceCounts.absentDays += 1;
+      else if (st.includes('สาย')) bucket.attendanceCounts.lateDays += 1;
+      else bucket.attendanceCounts.normalDays += 1;
+    });
+
+    // 4. Travel
+    const trDate = buildDateSql('t.startDate');
+    let trSql = `SELECT t.travelId, t.userId, t.fullName, COALESCE(u.position, '-') AS position, t.subject, t.destination, t.startDate, t.endDate, t.totalDays, t.budget, t.vehicleType, t.status
+                 FROM travel_data t
+                 LEFT JOIN users u ON t.userId = u.userId
+                 WHERE ${trDate.sql} AND t.status != 'ไม่อนุมัติ'`;
+    const trParams = [...trDate.params];
+    if (filterUser) {
+      trSql += ` AND t.userId = ?`;
+      trParams.push(filterUser);
+    }
+    trSql += ` ORDER BY t.startDate DESC`;
+    const [travelDetails] = await db.query(trSql, trParams);
+
+    travelDetails.forEach(t => {
+      t.startDate = normalizeDateToAD(t.startDate);
+      t.endDate = normalizeDateToAD(t.endDate);
+      const bucket = userMap[t.userId];
+      if (!bucket) return;
+      bucket.travelCounts.travelTimes += 1;
+      bucket.travelCounts.travelDays += parseFloat(t.totalDays) || 0;
+      bucket.travelCounts.travelBudget += parseFloat(t.budget) || 0;
+    });
+
+    // 5. Training
+    const tnDate = buildDateSql('tn.startDate');
+    let tnSql = `SELECT tn.trainingId, tn.userId, tn.fullName, COALESCE(u.position, '-') AS position, tn.courseName, tn.organizer, tn.startDate, tn.endDate, tn.hours, tn.location
+                 FROM training_data tn
+                 LEFT JOIN users u ON tn.userId = u.userId
+                 WHERE ${tnDate.sql}`;
+    const tnParams = [...tnDate.params];
+    if (filterUser) {
+      tnSql += ` AND tn.userId = ?`;
+      tnParams.push(filterUser);
+    }
+    tnSql += ` ORDER BY tn.startDate DESC`;
+    const [trainingDetails] = await db.query(tnSql, tnParams);
+
+    trainingDetails.forEach(tn => {
+      tn.startDate = normalizeDateToAD(tn.startDate);
+      tn.endDate = normalizeDateToAD(tn.endDate);
+      const bucket = userMap[tn.userId];
+      if (!bucket) return;
+      bucket.trainingCounts.trainingTimes += 1;
+      bucket.trainingCounts.trainingHours += parseFloat(tn.hours) || 0;
+    });
+
+    // 6. Activities
+    const actDate = buildDateSql('act.activityDate');
+    let actSql = `SELECT ap.userId, ap.fullName, ap.position, act.activityId, act.activityName, act.activityDate, act.location
+                  FROM activity_participants ap
+                  JOIN activities act ON ap.activityId = act.activityId
+                  WHERE ${actDate.sql}`;
+    const actParams = [...actDate.params];
+    if (filterUser) {
+      actSql += ` AND ap.userId = ?`;
+      actParams.push(filterUser);
+    }
+    actSql += ` ORDER BY act.activityDate DESC`;
+    const [activityDetails] = await db.query(actSql, actParams);
+
+    activityDetails.forEach(ac => {
+      ac.activityDate = normalizeDateToAD(ac.activityDate);
+      const bucket = userMap[ac.userId];
+      if (!bucket) return;
+      bucket.activityCounts.activityTimes += 1;
+    });
+
+    res.json({
+      success: true,
+      period: {
+        fiscalYear: fyBE ? String(fyBE) : 'custom',
+        startDate: rangeStartAD,
+        endDate: rangeEndAD
+      },
+      users: usersRows,
+      summaryRows: Object.values(userMap),
+      leaveDetails,
+      attendanceDetails,
+      travelDetails,
+      trainingDetails,
+      activityDetails
+    });
+  } catch (err) {
+    console.error('Error generating personnel overview report:', err.message);
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 // Global Express JSON error handler (prevents uncaught route errors from dropping connections)
 app.use((err, req, res, next) => {
   console.error('[Express Error]', req.method, req.originalUrl, err && err.stack ? err.stack : err);

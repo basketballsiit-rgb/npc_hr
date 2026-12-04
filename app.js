@@ -254,6 +254,8 @@ async function enterModule(pageId, adminOnly) {
     loadTravelRatesSettingsPage();
   } else if (pageId === 'travel-order-page') {
     initTravelOrderPage();
+  } else if (pageId === 'personnel-summary-report-page') {
+    initPersonnelSummaryReportPage();
   }
 }
 
@@ -443,7 +445,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const urlParams = new URLSearchParams(window.location.search);
     const targetPage = urlParams.get('page');
     if (targetPage) {
-      const isAdminPage = ['approval-page', 'user-management-page', 'admin-settings-page', 'travel-rates-settings-page', 'travel-order-page'].includes(targetPage);
+      const isAdminPage = ['approval-page', 'user-management-page', 'admin-settings-page', 'travel-rates-settings-page', 'travel-order-page', 'personnel-summary-report-page'].includes(targetPage);
       enterModule(targetPage, isAdminPage);
     } else {
       loadDashboardData();
@@ -942,6 +944,7 @@ function buildNavigation() {
         { text: 'เช็คชื่อปฏิบัติงาน', icon: '⏱️', page: 'attendance-page', action: initAttendancePage },
         { text: 'พิจารณาอนุมัติการลา', icon: '⚖️', page: 'approval-page', action: loadApprovalPage },
         { text: 'รายงานสรุปการลา', icon: '📊', page: 'report-page', action: loadReportPage },
+        { text: 'สรุปรายงานภาพรวมบุคลากร', icon: '📑', page: 'personnel-summary-report-page', action: initPersonnelSummaryReportPage },
         { text: 'จัดการผู้ใช้งาน', icon: '⚙️', page: 'user-management-page', action: loadUserManagementPage },
         { text: 'ตั้งค่าปีงบประมาณ', icon: '🔧', page: 'admin-settings-page', action: loadAdminSettingsPage },
         { text: 'ตั้งค่าเบี้ยเลี้ยง/ค่าที่พัก', icon: '💰', page: 'travel-rates-settings-page', action: loadTravelRatesSettingsPage },
@@ -958,7 +961,7 @@ function buildNavigation() {
   }
 
   sidebarItems.forEach(item => {
-    const isAdminOnly = ['attendance-page', 'approval-page', 'report-page', 'user-management-page', 'admin-settings-page', 'travel-rates-settings-page', 'travel-order-page'].includes(item.page);
+    const isAdminOnly = ['attendance-page', 'approval-page', 'report-page', 'personnel-summary-report-page', 'user-management-page', 'admin-settings-page', 'travel-rates-settings-page', 'travel-order-page'].includes(item.page);
     const dLink = document.createElement('a');
     dLink.innerHTML = `<span style="font-size: 1.15rem; width: 24px; text-align: center;">${item.icon}</span> <span>${item.text}</span>`;
     dLink.className = 'nav-link';
@@ -9820,4 +9823,166 @@ window.deleteTravelOrder = async (orderId) => {
   } catch (err) {
     showError(err.message);
   }
+};
+
+
+// ==========================================
+// PERSONNEL OVERVIEW & ACADEMIC REPORT
+// ==========================================
+window.initPersonnelSummaryReportPage = async () => {
+  if (!currentUser || currentUser.role !== 'admin') return;
+
+  // Populate fiscal year dropdown
+  const fySel = document.getElementById('psr-fiscal-year-select');
+  if (fySel) {
+    const now = new Date();
+    const curFY = (now.getMonth() + 1 >= 10 ? now.getFullYear() + 1 : now.getFullYear()) + 543;
+    const years = [curFY + 1, curFY, curFY - 1, curFY - 2, curFY - 3];
+    fySel.innerHTML = years.map(y => `<option value="${y}" ${y === curFY ? 'selected' : ''}>ปีงบประมาณ พ.ศ. ${y}</option>`).join('') +
+      `<option value="custom">กำหนดช่วงวันที่เอง</option>`;
+    onPsrFiscalYearChange(false);
+  }
+
+  // Populate users dropdown
+  try {
+    const uRes = await fetch(`${API_BASE_URL}/api/users`);
+    if (uRes.ok) {
+      const users = await uRes.json();
+      const uSel = document.getElementById('psr-user-select');
+      if (uSel) {
+        const curVal = uSel.value;
+        uSel.innerHTML = '<option value="all">-- บุคลากรทั้งหมด (ภาพรวม) --</option>';
+        users.filter(u => u.status === 'approved').sort((a, b) => (a.fullName || '').localeCompare(b.fullName || '', 'th')).forEach(u => {
+          const opt = document.createElement('option');
+          opt.value = u.userId;
+          opt.textContent = `${u.fullName} (${u.position || '-'})`;
+          uSel.appendChild(opt);
+        });
+        if (curVal) uSel.value = curVal;
+      }
+    }
+  } catch (_) {}
+
+  await loadPersonnelSummaryReport();
+};
+
+window.onPsrFiscalYearChange = (shouldLoad = true) => {
+  const fySel = document.getElementById('psr-fiscal-year-select');
+  const sEl = document.getElementById('psr-start-date');
+  const eEl = document.getElementById('psr-end-date');
+  if (!fySel || !sEl || !eEl) return;
+  const val = fySel.value;
+  if (val && val !== 'custom') {
+    const fyAD = parseInt(val, 10) - 543;
+    sEl.value = `${fyAD - 1}-10-01`;
+    eEl.value = `${fyAD}-09-30`;
+  }
+  if (shouldLoad) loadPersonnelSummaryReport();
+};
+
+window.onPsrCustomDateChange = () => {
+  const fySel = document.getElementById('psr-fiscal-year-select');
+  if (fySel) fySel.value = 'custom';
+  loadPersonnelSummaryReport();
+};
+
+window.loadPersonnelSummaryReport = async () => {
+  const userId = document.getElementById('psr-user-select')?.value || 'all';
+  const fy = document.getElementById('psr-fiscal-year-select')?.value || '';
+  const startDate = document.getElementById('psr-start-date')?.value || '';
+  const endDate = document.getElementById('psr-end-date')?.value || '';
+
+  const qs = new URLSearchParams();
+  if (fy && fy !== 'custom') qs.set('fiscalYear', fy);
+  if (startDate) qs.set('startDate', startDate);
+  if (endDate) qs.set('endDate', endDate);
+  if (userId) qs.set('userId', userId);
+
+  const sumBody = document.getElementById('psr-summary-body');
+  const lvBody = document.getElementById('psr-leave-detail-body');
+  const attBody = document.getElementById('psr-att-detail-body');
+  if (sumBody) sumBody.innerHTML = '<tr><td colspan="10" class="text-center" style="padding:16px;">⏳ กำลังประมวลผล...</td></tr>';
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/reports/personnel-overview?${qs.toString()}`);
+    if (!res.ok) throw new Error('ไม่สามารถดึงข้อมูลรายงานได้');
+    const d = await res.json();
+
+    let totLeave = 0, totAbsent = 0, totLate = 0, totTravel = 0, totHours = 0;
+    (d.summaryRows || []).forEach(r => {
+      totLeave += r.leaveCounts.totalLeaveDays || 0;
+      totAbsent += r.attendanceCounts.absentDays || 0;
+      totLate += r.attendanceCounts.lateDays || 0;
+      totTravel += r.travelCounts.travelTimes || 0;
+      totHours += r.trainingCounts.trainingHours || 0;
+    });
+
+    document.getElementById('psr-kpi-leave').textContent = `${totLeave} วัน`;
+    document.getElementById('psr-kpi-absent').textContent = `${totAbsent} ครั้ง`;
+    document.getElementById('psr-kpi-late').textContent = `${totLate} ครั้ง`;
+    document.getElementById('psr-kpi-travel').textContent = `${totTravel} ครั้ง`;
+    document.getElementById('psr-kpi-dev').textContent = `${totHours} ชม.`;
+
+    if (sumBody) {
+      if (!d.summaryRows || d.summaryRows.length === 0) {
+        sumBody.innerHTML = '<tr><td colspan="10" class="text-center" style="padding:16px; color:#94a3b8;">ไม่พบข้อมูล</td></tr>';
+      } else {
+        sumBody.innerHTML = d.summaryRows.map((r, i) => `<tr>
+          <td>${i + 1}</td>
+          <td><div style="font-weight:600;">${escapeHtml(r.fullName)}</div><small style="color:#64748b;">${escapeHtml(r.position)}</small></td>
+          <td style="text-align:center;">${r.leaveCounts.sickDays || 0}</td>
+          <td style="text-align:center;">${r.leaveCounts.personalDays || 0}</td>
+          <td style="text-align:center;">${r.leaveCounts.vacationDays || 0}</td>
+          <td style="text-align:center; font-weight:700; color:#1d4ed8;">${r.leaveCounts.totalLeaveDays || 0}</td>
+          <td style="text-align:center; font-weight:700; color:${r.attendanceCounts.absentDays > 0 ? '#dc2626' : '#64748b'};">${r.attendanceCounts.absentDays || 0}</td>
+          <td style="text-align:center; font-weight:700; color:${r.attendanceCounts.lateDays > 0 ? '#d97706' : '#64748b'};">${r.attendanceCounts.lateDays || 0}</td>
+          <td style="text-align:center;">${r.travelCounts.travelTimes || 0} ครั้ง</td>
+          <td style="text-align:center;">${r.trainingCounts.trainingHours || 0} ชม.</td>
+        </tr>`).join('');
+      }
+    }
+
+    if (lvBody) {
+      if (!d.leaveDetails || d.leaveDetails.length === 0) {
+        lvBody.innerHTML = '<tr><td colspan="5" class="text-center" style="padding:16px; color:#94a3b8;">ไม่มีประวัติการลา</td></tr>';
+      } else {
+        lvBody.innerHTML = d.leaveDetails.map(l => `<tr>
+          <td style="font-weight:600;">${escapeHtml(l.fullName)}</td>
+          <td>${escapeHtml(l.leaveType)}</td>
+          <td>${formatDate(l.startDate)}${l.startDate !== l.endDate ? ` – ${formatDate(l.endDate)}` : ''}</td>
+          <td style="text-align:center; font-weight:700;">${parseFloat(l.totalDays) || 0}</td>
+          <td>${renderBadge(l.status)}</td>
+        </tr>`).join('');
+      }
+    }
+
+    if (attBody) {
+      const attIssues = (d.attendanceDetails || []).filter(a => String(a.status || '').includes('ขาด') || String(a.status || '').includes('สาย'));
+      if (attIssues.length === 0) {
+        attBody.innerHTML = '<tr><td colspan="4" class="text-center" style="padding:16px; color:#94a3b8;">ไม่มีประวัติการขาดหรือมาสาย</td></tr>';
+      } else {
+        attBody.innerHTML = attIssues.map(a => `<tr>
+          <td>${formatDate(a.attendanceDate)}</td>
+          <td style="font-weight:600;">${escapeHtml(a.fullName)}</td>
+          <td><span class="badge ${String(a.status).includes('ขาด') ? 'badge-rejected' : 'badge-pending'}">${escapeHtml(a.status)}</span></td>
+          <td>${escapeHtml(a.memoNo || '-')}</td>
+        </tr>`).join('');
+      }
+    }
+  } catch (err) {
+    if (sumBody) sumBody.innerHTML = `<tr><td colspan="10" class="text-center" style="color:var(--danger); padding:16px;">${err.message}</td></tr>`;
+  }
+};
+
+window.openPersonnelReportPrint = () => {
+  const userId = document.getElementById('psr-user-select')?.value || 'all';
+  const fy = document.getElementById('psr-fiscal-year-select')?.value || '';
+  const startDate = document.getElementById('psr-start-date')?.value || '';
+  const endDate = document.getElementById('psr-end-date')?.value || '';
+  const qs = new URLSearchParams({ v: '1.0' });
+  if (fy && fy !== 'custom') qs.set('fiscalYear', fy);
+  if (startDate) qs.set('startDate', startDate);
+  if (endDate) qs.set('endDate', endDate);
+  if (userId) qs.set('userId', userId);
+  window.open(`print_personnel_report.html?${qs.toString()}`, '_blank');
 };
