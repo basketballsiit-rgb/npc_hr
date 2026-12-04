@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>รายงานสรุปข้อมูลการปฏิบัติราชการ การลา และการพัฒนาบุคลากร</title>
+  <title>รายงานสรุปข้อมูลการปฏิบัติราชการ ของข้าราชการ บุคลากรทางการศึกษา</title>
   <link rel="stylesheet" href="fonts/fonts.css">
   <style>
     @font-face {
@@ -198,14 +198,14 @@
 
   <div id="report-sheet" class="a4-doc" style="display:none;">
     <div class="doc-header">
-      <div class="doc-title">รายงานสรุปข้อมูลการปฏิบัติราชการ การลา และการพัฒนาบุคลากร</div>
+      <div class="doc-title">รายงานสรุปข้อมูลการปฏิบัติราชการ ของข้าราชการ บุคลากรทางการศึกษา</div>
       <div class="doc-subtitle">วิทยาลัยสารพัดช่างน่าน สำนักงานคณะกรรมการการอาชีวศึกษา</div>
     </div>
 
     <div class="meta-box">
       <table class="meta-grid">
         <tr>
-          <td style="width:55%;"><strong>ขอบเขตข้อมูล:</strong> <span id="rep-scope">-</span></td>
+          <td style="width:55%;"><strong>ชื่อ - นามสกุล:</strong> <span id="rep-scope">-</span></td>
           <td style="width:45%;"><strong>ปีงบประมาณ:</strong> <span id="rep-fy">-</span></td>
         </tr>
         <tr>
@@ -359,7 +359,7 @@
           ? `${selectedUser.fullName} (${selectedUser.position || '-'})`
           : `บุคลากรทั้งหมด (${(d.summaryRows || []).length} ราย)`;
         document.getElementById('rep-fy').textContent = d.period && d.period.fiscalYear && d.period.fiscalYear !== 'custom'
-          ? `ปีงบประมาณ พ.ศ. ${d.period.fiscalYear}`
+          ? `พ.ศ. ${d.period.fiscalYear}`
           : 'กำหนดช่วงวันที่เอง';
         document.getElementById('rep-range').textContent = d.period && d.period.startDate
           ? `${formatDateThai(d.period.startDate)} – ${formatDateThai(d.period.endDate)}`
