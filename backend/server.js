@@ -4514,6 +4514,24 @@ app.get('/api/reports/personnel-overview', async (req, res) => {
       bucket.activityCounts.activityTimes += 1;
     });
 
+    const getPositionSortRank = (position, staffType) => {
+      const pos = String(position || '').trim();
+      const st = String(staffType || '').trim();
+      if (pos.includes('รองผู้อำนวยการ')) return 2;
+      if (pos.includes('ผู้อำนวยการ')) return 1;
+      if (st.includes('พนักงานราชการ') || pos.includes('พนักงานราชการ')) return 4;
+      if (st.includes('ครูพิเศษสอน') || pos.includes('ครูพิเศษสอน')) return 5;
+      if (pos.includes('ครู')) return 3;
+      return 6;
+    };
+
+    const sortedSummaryRows = Object.values(userMap).sort((a, b) => {
+      const ra = getPositionSortRank(a.position, a.staffType);
+      const rb = getPositionSortRank(b.position, b.staffType);
+      if (ra !== rb) return ra - rb;
+      return String(a.fullName || '').localeCompare(String(b.fullName || ''), 'th');
+    });
+
     res.json({
       success: true,
       period: {
@@ -4522,7 +4540,7 @@ app.get('/api/reports/personnel-overview', async (req, res) => {
         endDate: rangeEndAD
       },
       users: usersRows,
-      summaryRows: Object.values(userMap),
+      summaryRows: sortedSummaryRows,
       leaveDetails,
       attendanceDetails,
       travelDetails,
