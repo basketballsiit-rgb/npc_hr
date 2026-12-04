@@ -291,19 +291,22 @@
     </div>
 
     <div class="sig-section">
+      <div style="font-size:14pt; margin-bottom:14px; white-space:nowrap;">
+        ขอรับรองว่าข้อมูลข้างต้นถูกต้องตรงตามระบบฐานข้อมูลบุคลากร
+      </div>
       <table class="sig-table">
         <tr>
           <td style="width:50%; vertical-align:top;">
-            <div>ขอรับรองว่าข้อมูลข้างต้นถูกต้องตรงตามระบบฐานข้อมูลบุคลากร</div>
-            <div style="margin-top:34px;">ลงชื่อ ............................................................ ผู้จัดทำรายงาน</div>
-            <div>(............................................................)</div>
-            <div>งานบุคลากร วิทยาลัยสารพัดช่างน่าน</div>
+            <div>ผู้จัดทำรายงาน</div>
+            <div style="margin-top:34px;">ลงชื่อ ............................................................</div>
+            <div>(นางปวีณา วงศาระ)</div>
+            <div>หัวหน้างานบุคลากร</div>
           </td>
           <td style="width:50%; vertical-align:top;">
             <div>ทราบ / รับรองรายงาน</div>
             <div style="margin-top:34px;">ลงชื่อ ............................................................</div>
-            <div>(<span id="rep-director-name">นายกเชษฐ์ กิ่งชนะ</span>)</div>
-            <div id="rep-director-title">ผู้อำนวยการวิทยาลัยสารพัดช่างน่าน</div>
+            <div>(<span id="rep-deputy-name">นายวิทยา ปันโน</span>)</div>
+            <div id="rep-deputy-title" style="line-height:1.25;">ครูชำนาญการพิเศษปฏิบัติหน้าที่<br>รองผู้อำนวยการฝ่ายบริหารทรัพยากร</div>
           </td>
         </tr>
       </table>
@@ -342,8 +345,13 @@
             const sData = await sRes.json();
             if (sData && sData.executive_signers) {
               const ex = typeof sData.executive_signers === 'string' ? JSON.parse(sData.executive_signers) : sData.executive_signers;
-              if (ex && ex.director) document.getElementById('rep-director-name').textContent = ex.director;
-              if (ex && ex.director_title) document.getElementById('rep-director-title').textContent = ex.director_title;
+              if (ex && ex.deputy_resources) document.getElementById('rep-deputy-name').textContent = ex.deputy_resources;
+              if (ex && ex.deputy_resources_title) {
+                const rawTitle = ex.deputy_resources_acting
+                  ? `ครูทำหน้าที่ ${ex.deputy_resources_title}`
+                  : ex.deputy_resources_title;
+                document.getElementById('rep-deputy-title').innerHTML = escapeHtml(rawTitle).replace(/\s+(รองผู้อำนวยการ)/, '<br>$1');
+              }
             }
           }
         } catch (_) {}
