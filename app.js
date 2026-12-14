@@ -7705,7 +7705,7 @@ function initForm8708Fields(report, reqDetails) {
   setVal('f8708-budget-type', '');
   setVal('f8708-product-type', '');
   setVal('f8708-order-no', (reqDetails && reqDetails.docNo) || '');
-  setVal('f8708-order-date', normalizeDateForInput8708((reqDetails && reqDetails.docDate) || (report && report.startDate) || ''));
+  setVal('f8708-order-date', '');
   setVal('f8708-district', distMatch ? distMatch[1] : '');
   setVal('f8708-province', provMatch ? provMatch[1] : '');
 
@@ -8035,7 +8035,7 @@ window.approveClearance = async (clearanceId, status) => {
 };
 
 window.printClearance = (reportId) => {
-  window.open(`print_clearance_template.html?v=46.0&reportId=${reportId}`, '_blank');
+  window.open(`print_clearance_template.html?v=47.0&reportId=${reportId}`, '_blank');
 };
 
 async function loadTravelReportsHistory() {

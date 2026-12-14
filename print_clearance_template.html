@@ -835,9 +835,8 @@
 
         let contractNo = '........................';
         let contractDate = '........................';
-        if (reqDetails && reqDetails.loan) {
-          contractNo = reqDetails.loan.docNo || contractNo;
-          contractDate = formatDateThai(reqDetails.docDate) || contractDate;
+        if (reqDetails && reqDetails.loan && reqDetails.loan.docNo) {
+          contractNo = reqDetails.loan.docNo;
         }
 
         const by111Tbody = document.getElementById('by111-table-body');
@@ -975,29 +974,29 @@
           if (f.productType === 'ปวส.') document.getElementById('f8708-chk-pvs').textContent = '✓';
           if (f.productType === 'ระยะสั้น') document.getElementById('f8708-chk-short').textContent = '✓';
 
-          const loanParts = splitDateParts(reqDetails && reqDetails.docDate);
           const loanNoStr = (reqDetails && reqDetails.loan && reqDetails.loan.docNo) || (contractNo !== '........................' ? contractNo : '');
           const borrowedVal = parseFloat(cl.totalBorrowed) || (reqDetails && reqDetails.loan ? parseFloat(reqDetails.loan.loanAmount) : 0) || 0;
 
           document.getElementById('f8708-loan-no').textContent = loanNoStr;
-          document.getElementById('f8708-loan-d').textContent = loanParts.d;
-          document.getElementById('f8708-loan-m').textContent = loanParts.m;
-          document.getElementById('f8708-loan-y').textContent = loanParts.y;
+          document.getElementById('f8708-loan-d').textContent = '';
+          document.getElementById('f8708-loan-m').textContent = '';
+          document.getElementById('f8708-loan-y').textContent = '';
           document.getElementById('f8708-borrower').textContent = cl.fullName || '';
           document.getElementById('f8708-borrowed-amt').textContent = borrowedVal > 0 ? borrowedVal.toLocaleString('en-US', { minimumFractionDigits: 2 }) : '';
 
           document.getElementById('f8708-p2-loan-no').textContent = loanNoStr;
-          document.getElementById('f8708-p2-loan-d').textContent = loanParts.d;
-          document.getElementById('f8708-p2-loan-m').textContent = loanParts.m;
-          document.getElementById('f8708-p2-loan-y').textContent = loanParts.y;
+          document.getElementById('f8708-p2-loan-d').textContent = '';
+          document.getElementById('f8708-p2-loan-m').textContent = '';
+          document.getElementById('f8708-p2-loan-y').textContent = '';
 
           const docParts = splitDateParts(cl.createdAt);
           document.getElementById('f8708-doc-d').textContent = docParts.d;
           document.getElementById('f8708-doc-m').textContent = docParts.m;
           document.getElementById('f8708-doc-y').textContent = docParts.y;
 
-          document.getElementById('f8708-order-no').textContent = f.orderNo || (reqDetails && reqDetails.docNo) || '';
-          document.getElementById('f8708-order-date').textContent = (f.orderDate || (reqDetails && reqDetails.docDate)) ? formatDateThai(f.orderDate || reqDetails.docDate) : '';
+          const orderNoVal = f.orderNo || (reqDetails && reqDetails.docNo) || '';
+          document.getElementById('f8708-order-no').textContent = orderNoVal;
+          document.getElementById('f8708-order-date').textContent = (orderNoVal && f.orderDate) ? formatDateThai(f.orderDate) : '';
           document.getElementById('f8708-req-name').textContent = cl.fullName || '';
           document.getElementById('f8708-req-pos').textContent = reqPosition;
           document.getElementById('f8708-req-dept').textContent = (reqDetails && reqDetails.department) || 'วิทยาลัยสารพัดช่างน่าน';
