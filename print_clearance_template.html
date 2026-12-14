@@ -1122,7 +1122,7 @@
         // --- PAGE 3: Lodging (Optional) ---
         if (clDetails.hasLodging) {
           document.getElementById('page-lodging').classList.remove('hidden');
-          document.getElementById('lodging-doc-date').textContent = formatDateThai(cl.createdAt);
+          document.getElementById('lodging-doc-date').textContent = formatDateThai(report.startDate);
           document.getElementById('lodging-user-name').textContent = cl.fullName;
           document.getElementById('lodging-user-pos').textContent = reqPosition;
           document.getElementById('lodging-cert-name').textContent = cl.fullName;
@@ -1136,14 +1136,27 @@
           document.getElementById('lodging-end-date').textContent = formatDateThai(report.endDate);
           document.getElementById('lodging-stay-start').textContent = formatDateThai(report.startDate);
           document.getElementById('lodging-stay-end').textContent = formatDateThai(report.endDate);
-          document.getElementById('lodging-nights').textContent = clDetails.lodging.nights;
-          document.getElementById('lodging-nights-total').textContent = clDetails.lodging.nights;
-          document.getElementById('lodging-rate').textContent = parseFloat(clDetails.lodging.rate).toLocaleString();
-          const lodgTotFormatted = parseFloat(clDetails.lodging.total).toLocaleString('en-US', { minimumFractionDigits: 2 });
+
+          const loanRentDays = (reqDetails && reqDetails.rent && parseFloat(reqDetails.rent.days)) || 0;
+          const dateDiffNights = (report && report.startDate && report.endDate)
+            ? Math.max(1, Math.round((new Date(report.endDate) - new Date(report.startDate)) / 86400000))
+            : 1;
+          const savedNights = parseFloat(clDetails.lodging && clDetails.lodging.nights) || 0;
+          const finalNights = loanRentDays > 0 ? loanRentDays : (savedNights > 0 ? savedNights : dateDiffNights);
+
+          const loanRate = (reqDetails && reqDetails.rent && (parseFloat(reqDetails.rent.rate) || (Array.isArray(reqDetails.rent.breakdown) && reqDetails.rent.breakdown[0] && parseFloat(reqDetails.rent.breakdown[0].rate)))) || 0;
+          const savedRate = parseFloat(clDetails.lodging && clDetails.lodging.rate) || 0;
+          const finalRate = savedRate > 0 ? savedRate : loanRate;
+          const finalLodgingTotal = finalNights * finalRate;
+
+          document.getElementById('lodging-nights').textContent = finalNights;
+          document.getElementById('lodging-nights-total').textContent = finalNights;
+          document.getElementById('lodging-rate').textContent = finalRate.toLocaleString();
+          const lodgTotFormatted = finalLodgingTotal.toLocaleString('en-US', { minimumFractionDigits: 2 });
           document.getElementById('lodging-total').textContent = lodgTotFormatted;
           document.getElementById('lodging-total-inline').textContent = lodgTotFormatted;
           document.getElementById('lodging-total-grand').textContent = lodgTotFormatted;
-          document.getElementById('lodging-total-text').textContent = numToThaiBath(clDetails.lodging.total);
+          document.getElementById('lodging-total-text').textContent = numToThaiBath(finalLodgingTotal);
         }
 
         // --- PAGE 4: Fuel (Optional) ---

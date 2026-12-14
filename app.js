@@ -7355,8 +7355,9 @@ window.toggleClearanceSubform = (subformId, isChecked) => {
       const destStr = (report && report.destination) || (reqDetails && reqDetails.destination) || '';
       const provMatch = destStr.match(/(?:จ\.|จังหวัด)\s*([^\s,]+)/);
       document.getElementById('clearance-lodging-province').value = provMatch ? provMatch[1] : destStr;
-      const nights = Math.max(1, (parseFloat(report && report.totalDays) || 1) - 1);
-      const rateFromBreakdown = (Array.isArray(rentObj.breakdown) && rentObj.breakdown[0] && parseFloat(rentObj.breakdown[0].rate)) || 0;
+      const dateDiffNights = (report && report.startDate && report.endDate) ? Math.max(1, Math.round((new Date(report.endDate) - new Date(report.startDate)) / 86400000)) : 1;
+      const nights = (rentObj && parseFloat(rentObj.days) > 0) ? parseFloat(rentObj.days) : dateDiffNights;
+      const rateFromBreakdown = (Array.isArray(rentObj.breakdown) && rentObj.breakdown[0] && parseFloat(rentObj.breakdown[0].rate)) || parseFloat(rentObj.rate) || 0;
       document.getElementById('clearance-lodging-nights').value = nights;
       document.getElementById('clearance-lodging-rate').value = rateFromBreakdown > 0 ? rateFromBreakdown : Math.round(rentTotal / nights);
       autoDetectedDocs.push('ใบรับรองการเบิกค่าที่พักเหมาจ่าย');
@@ -7662,8 +7663,9 @@ window.openClearanceModal = (reportId, travelId, budget) => {
       const destStr = (report && report.destination) || (reqDetails && reqDetails.destination) || '';
       const provMatch = destStr.match(/(?:จ\.|จังหวัด)\s*([^\s,]+)/);
       document.getElementById('clearance-lodging-province').value = provMatch ? provMatch[1] : destStr;
-      const nights = Math.max(1, (parseFloat(report && report.totalDays) || 1) - 1);
-      const rateFromBreakdown = (Array.isArray(rentObj.breakdown) && rentObj.breakdown[0] && parseFloat(rentObj.breakdown[0].rate)) || 0;
+      const dateDiffNights = (report && report.startDate && report.endDate) ? Math.max(1, Math.round((new Date(report.endDate) - new Date(report.startDate)) / 86400000)) : 1;
+      const nights = (rentObj && parseFloat(rentObj.days) > 0) ? parseFloat(rentObj.days) : dateDiffNights;
+      const rateFromBreakdown = (Array.isArray(rentObj.breakdown) && rentObj.breakdown[0] && parseFloat(rentObj.breakdown[0].rate)) || parseFloat(rentObj.rate) || 0;
       document.getElementById('clearance-lodging-nights').value = nights;
       document.getElementById('clearance-lodging-rate').value = rateFromBreakdown > 0 ? rateFromBreakdown : Math.round(rentTotal / nights);
       autoDetectedDocs.push('ใบรับรองการเบิกค่าที่พักเหมาจ่าย');
@@ -8033,7 +8035,7 @@ window.approveClearance = async (clearanceId, status) => {
 };
 
 window.printClearance = (reportId) => {
-  window.open(`print_clearance_template.html?v=44.0&reportId=${reportId}`, '_blank');
+  window.open(`print_clearance_template.html?v=45.0&reportId=${reportId}`, '_blank');
 };
 
 async function loadTravelReportsHistory() {
