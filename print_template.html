@@ -61,7 +61,7 @@
       width: 210mm;
       min-height: 297mm;
       margin: 0 auto;
-      padding: 15mm 15mm 10mm 20mm; /* Official Saraban margins */
+      padding: 10mm 14mm 8mm 18mm; /* Compact official Saraban margins */
       box-sizing: border-box;
       position: relative;
       background: #ffffff;
@@ -70,55 +70,55 @@
     .header-title {
       text-align: center;
       font-weight: bold;
-      font-size: 20pt; /* Large title font-size */
-      margin-bottom: 10px;
+      font-size: 19pt;
+      margin-bottom: 4px;
     }
 
     .doc-meta {
       text-align: right;
-      margin-bottom: 10px;
-      line-height: 1.25;
-      font-size: 16pt;
+      margin-bottom: 4px;
+      line-height: 1.2;
+      font-size: 15.5pt;
     }
 
     .doc-subject {
-      margin-bottom: 5px;
+      margin-bottom: 2px;
       font-weight: bold;
-      font-size: 16pt;
+      font-size: 15.5pt;
     }
 
     .doc-salutation {
-      margin-bottom: 5px;
-      font-size: 16pt;
+      margin-bottom: 2px;
+      font-size: 15.5pt;
     }
 
     .doc-body {
       text-align: justify;
-      margin-bottom: 8px;
-      line-height: 1.35;
-      font-size: 16pt;
+      margin-bottom: 4px;
+      line-height: 1.25;
+      font-size: 15.5pt;
     }
 
     .doc-last-leave {
       border: 1px solid #000000;
       width: 100%;
       border-collapse: collapse;
-      margin-bottom: 8px;
+      margin-bottom: 4px;
     }
 
     .doc-last-leave th, .doc-last-leave td {
       border: 1px solid #000000;
-      padding: 4px 3px;
+      padding: 3px 3px;
       text-align: center;
-      font-size: 13pt; /* Increased size to improve readability */
-      white-space: nowrap; /* Prevent cell content wrapping */
+      font-size: 12.5pt;
+      white-space: nowrap;
     }
 
     .sig-image {
-      max-height: 48px; /* Increased signature height */
-      max-width: 130px;
+      max-height: 36px;
+      max-width: 120px;
       object-fit: contain;
-      margin: 2px 0;
+      margin: 1px 0;
     }
 
     .underline-dotted {
@@ -142,20 +142,22 @@
     /* Print settings */
     @media print {
       @page {
-        size: A4;
-        margin: 0; /* Clears browser default headers/footers and URL/page numbers like 1/2 */
+        size: A4 portrait;
+        margin: 0;
       }
       body {
         background: #ffffff;
         font-family: 'TH Sarabun PSK', 'TH Sarabun New', 'Sarabun', sans-serif;
-        font-size: 16pt;
-        line-height: 1.25;
+        font-size: 15.5pt;
+        line-height: 1.22;
         margin: 0;
       }
       .a4-page {
-        width: 100%;
-        height: auto;
-        padding: 15mm 15mm 10mm 20mm !important;
+        width: 210mm;
+        height: 296mm;
+        max-height: 296mm;
+        overflow: hidden;
+        padding: 10mm 14mm 8mm 18mm !important;
         margin: 0;
         box-shadow: none;
       }
@@ -163,14 +165,14 @@
         display: none !important;
       }
       .doc-body {
-        font-size: 16pt !important;
-        line-height: 1.35 !important;
+        font-size: 15.5pt !important;
+        line-height: 1.25 !important;
       }
       .doc-last-leave th, .doc-last-leave td {
-        font-size: 13pt !important;
+        font-size: 12.5pt !important;
       }
       .doc-last-leave, .sig-image, table, tr, td {
-        page-break-inside: avoid; /* Prevent browser from breaking key blocks */
+        page-break-inside: avoid;
       }
     }
 
@@ -229,35 +231,35 @@
     <div class="doc-salutation">เรียน ผู้อำนวยการวิทยาลัยสารพัดช่างน่าน</div>
 
     <!-- Main Body Paragraph - Saraban Standard Format -->
-    <div class="doc-body" style="line-height: 1.35; font-size: 16pt;">
-      <div style="text-indent: 2.5cm; margin-bottom: 3px;">
+    <div class="doc-body" style="line-height: 1.25; font-size: 15.5pt;">
+      <div style="text-indent: 2.5cm; margin-bottom: 2px;">
         ข้าพเจ้า <span id="user-name">......</span> ตำแหน่ง <span id="user-position">......</span> สังกัด <span style="white-space: nowrap;">วิทยาลัยสารพัดช่างน่าน</span>
         <span style="white-space: nowrap;">ขอ<span id="leave-type">......</span></span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;เนื่องจาก <span id="leave-reason">......</span>
       </div>
-      <div style="margin-bottom: 3px;">
+      <div style="margin-bottom: 2px;">
         ตั้งแต่วันที่ <span id="start-date-full">......</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ถึงวันที่ <span id="end-date-full">......</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="white-space: nowrap;">มีกำหนด <span id="total-days">......</span> วัน</span>
       </div>
-      <div style="margin-bottom: 3px;">
+      <div style="margin-bottom: 2px;">
         และในการลาครั้งนี้ ข้าพเจ้าได้มอบหมายงาน / การสอนให้กับ <span id="teacher-name">......</span>
         ผู้รับผิดชอบ/สอนแทนในวิชา <span id="subject-name">......</span>
       </div>
       <div style="text-indent: 2.5cm; margin-bottom: 0px;">
         ข้าพเจ้าได้ลา <span id="last-leave-type">......</span> ครั้งสุดท้าย
       </div>
-      <div style="margin-bottom: 3px;">
+      <div style="margin-bottom: 2px;">
         ตั้งแต่วันที่ <span id="last-leave-start">................................</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ถึง วันที่ <span id="last-leave-end">................................</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="white-space: nowrap;">มีกำหนด <span id="last-leave-days">......</span> วัน</span>
       </div>
-      <div style="margin-bottom: 3px;">
+      <div style="margin-bottom: 2px;">
         ในระหว่างลาครั้งนี้จะติดต่อข้าพเจ้าได้ที่ <span id="contact-address">......</span>
         &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;หมายเลขโทรศัพท์ที่ติดต่อได้ <span id="contact-phone">......</span>
       </div>
     </div>
 
     <!-- Requestor Signature (ขอแสดงความนับถือ) -->
-    <div style="display: flex; justify-content: center; margin-top: 10px; margin-bottom: 10px;">
-      <div style="width: 300px; text-align: center; line-height: 1.25; font-size: 16pt;">
-        <div style="margin-bottom: 8px;">ขอแสดงความนับถือ</div>
-        <div style="height: 38px; display: flex; align-items: center; justify-content: center; margin-bottom: 2px;">
+    <div style="display: flex; justify-content: center; margin-top: 4px; margin-bottom: 6px;">
+      <div style="width: 300px; text-align: center; line-height: 1.2; font-size: 15.5pt;">
+        <div style="margin-bottom: 2px;">ขอแสดงความนับถือ</div>
+        <div style="height: 32px; display: flex; align-items: center; justify-content: center; margin-bottom: 1px;">
           <img id="user-signature" class="sig-image" src="" alt="ลายเซ็นผู้ขอลา">
         </div>
         <div>(ลงชื่อ) .......................................................</div>
@@ -267,12 +269,12 @@
     </div>
 
     <!-- Divided Lower Section (Divided by a vertical line in the middle) -->
-    <div style="display: flex; margin-top: 20px; font-size: 16pt; gap: 4%;">
+    <div style="display: flex; margin-top: 10px; font-size: 15pt; gap: 3%;">
       
-      <!-- Left Column (48% width) -->
-      <div style="width: 48%; padding-right: 2%; border-right: 1px solid #000; display: flex; flex-direction: column; justify-content: space-between; min-height: 240px;">
+      <!-- Left Column (48.5% width) -->
+      <div style="width: 48.5%; padding-right: 1.5%; border-right: 1px solid #000; display: flex; flex-direction: column; justify-content: space-between;">
         <div>
-          <div class="bold text-center" style="margin-bottom: 6px;">สถิติการลาในปีงบประมาณ <span id="print-stats-fiscal-year">นี้</span></div>
+          <div class="bold text-center" style="margin-bottom: 4px;">สถิติการลาในปีงบประมาณ <span id="print-stats-fiscal-year">นี้</span></div>
           <table class="doc-last-leave">
             <thead>
               <tr style="font-weight: bold;">
@@ -306,40 +308,38 @@
         </div>
 
         <!-- Personnel Head Signature Box -->
-        <div style="margin-top: 8px; text-align: center; line-height: 1.35;">
-          <div style="height: 38px; display: flex; align-items: center; justify-content: center; margin-bottom: 2px;">
+        <div style="margin-top: 6px; text-align: center; line-height: 1.22;">
+          <div style="height: 32px; display: flex; align-items: center; justify-content: center; margin-bottom: 1px;">
             <img id="approver-signature" class="sig-image" src="" alt="ลายเซ็นหัวหน้างานบุคลากร" style="display:none;">
           </div>
           <div>(ลงชื่อ) .......................................................</div>
           <div>( นางปวีณา วงศาระ )</div>
           <div>หัวหน้างานบุคลากร</div>
-          <div style="margin-top: 4px;">วันที่ <span id="personnel-date-day">......</span> <span id="personnel-date-month">........................</span> <span id="personnel-date-year">..........</span></div>
+          <div style="margin-top: 2px;">วันที่ <span id="personnel-date-day">......</span> <span id="personnel-date-month">........................</span> <span id="personnel-date-year">..........</span></div>
         </div>
       </div>
 
-      <!-- Right Column (48% width) -->
-      <div style="width: 48%; display: flex; flex-direction: column; gap: 4px; justify-content: space-between;">
+      <!-- Right Column (48.5% width) -->
+      <div style="width: 48.5%; display: flex; flex-direction: column; gap: 8px; justify-content: space-between;">
         <!-- Deputy Director Comment & Signature Box -->
-        <div style="line-height: 1.35;">
-          <div>ความเห็น ..................................................................................</div>
-          <div style="margin-top: 15px; text-align: center;">
+        <div style="line-height: 1.22;">
+          <div>ความเห็น .............................................................................</div>
+          <div style="margin-top: 10px; text-align: center;">
             <div>(ลงชื่อ) .......................................................</div>
             <div>( <span id="leave-deputy-resources-name">นายจักรพงศ์ พรหมสกุลปัญญา</span> )</div>
-            <div id="leave-deputy-resources-title">รองผู้อำนวยการฝ่ายบริหารทรัพยากร</div>
+            <div id="leave-deputy-resources-title" style="font-size: 14pt; line-height: 1.15;">รองผู้อำนวยการฝ่ายบริหารทรัพยากร</div>
           </div>
         </div>
 
-        <div style="margin: 10px 0;"></div>
-
         <!-- Director Decision & Signature Box -->
-        <div style="line-height: 1.35;">
+        <div style="line-height: 1.22;">
           <div class="bold">ความเห็นของผู้บังคับบัญชา</div>
-          <div style="margin-top: 4px;">
+          <div style="margin-top: 2px;">
             คำสั่ง &nbsp;&nbsp;&nbsp;&nbsp; ( <span id="print-approve-check" style="font-weight: bold;">&nbsp;</span> ) อนุญาต &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ( <span id="print-reject-check" style="font-weight: bold;">&nbsp;</span> ) ไม่อนุญาต
           </div>
           
-          <div style="margin-top: 4px; text-align: center; position: relative;">
-            <div style="height: 32px;"></div>
+          <div style="margin-top: 2px; text-align: center; position: relative;">
+            <div style="height: 24px;"></div>
             <div>(ลงชื่อ) .......................................................</div>
             <div>( <span id="approver-name">นายกเชษฐ์ กิ่งชนะ</span> )</div>
             <div id="leave-director-title">ผู้อำนวยการวิทยาลัยสารพัดช่างน่าน</div>
@@ -636,16 +636,29 @@
 
         // Hide loader and show content
         document.getElementById('loading-spinner').classList.add('hidden');
-        document.getElementById('print-content').classList.remove('hidden');
+        const printEl = document.getElementById('print-content');
+        printEl.classList.remove('hidden');
+
+        // Auto-fit strictly to 1 A4 page if content is very long
+        const fitToSingleA4 = () => {
+          printEl.style.zoom = '';
+          const maxPx = 1105; // 297mm @ 96dpi ≈ 1122px with safety margin
+          if (printEl.scrollHeight > maxPx) {
+            const scale = Math.max(0.82, maxPx / printEl.scrollHeight);
+            printEl.style.zoom = scale.toFixed(3);
+          }
+        };
+        if (document.fonts && document.fonts.ready) {
+          await document.fonts.ready;
+        }
+        fitToSingleA4();
 
         // Auto print if parameter auto=true is present
         if (urlParams.get('auto') === 'true') {
-          if (document.fonts && document.fonts.ready) {
-            await document.fonts.ready;
-          }
           setTimeout(() => {
+            fitToSingleA4();
             window.print();
-          }, 800);
+          }, 500);
         }
 
       } catch (err) {
