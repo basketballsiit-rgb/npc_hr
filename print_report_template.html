@@ -560,8 +560,15 @@
         }
         window.updateDeputySignature(defaultDeputyKey);
         
-        // Try parsing user's position from user profile or default to 'ครู'
-        let userPos = 'ครู';
+        // Use real position from users table (via /api/travel-report) or travelRequestDetails
+        let userPos = (report && report.requesterPosition) || '';
+        if (!userPos && report && report.travelRequestDetails) {
+          try {
+            const reqD = JSON.parse(report.travelRequestDetails);
+            if (reqD && reqD.requesterPosition) userPos = reqD.requesterPosition;
+          } catch (_) {}
+        }
+        if (!userPos) userPos = 'ครู';
         
         // Parse details JSON
         if (report.details) {

@@ -8176,7 +8176,7 @@ async function loadTravelReportsHistory() {
 }
 
 window.printTravelReport = (reportId) => {
-  window.open(`print_report_template.html?v=43.0&reportId=${reportId}`, '_blank');
+  window.open(`print_report_template.html?v=44.0&reportId=${reportId}`, '_blank');
 };
 
 window.printTravelRequest = (travelId) => {
