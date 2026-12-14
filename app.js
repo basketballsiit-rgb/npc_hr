@@ -8035,7 +8035,7 @@ window.approveClearance = async (clearanceId, status) => {
 };
 
 window.printClearance = (reportId) => {
-  window.open(`print_clearance_template.html?v=45.0&reportId=${reportId}`, '_blank');
+  window.open(`print_clearance_template.html?v=46.0&reportId=${reportId}`, '_blank');
 };
 
 async function loadTravelReportsHistory() {
